@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: oklch(0.985 0.006 80);
+  color: oklch(0.19 0.012 75);
+  -webkit-font-smoothing: antialiased;
+}
