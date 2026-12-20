@@ -6,6 +6,8 @@
 
 A calm, tactile, offline-first to-do web app where task priority is felt as **colour temperature** in OKLCH space — warming naturally as deadlines approach.
 
+**[Live Demo → kairos-todo.vercel.app](https://kairos-todo.vercel.app)**
+
 ![React 19](https://img.shields.io/badge/React-19-141414?style=flat-square&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-141414?style=flat-square&logo=typescript&logoColor=3178C6)
 ![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4_(OKLCH)-141414?style=flat-square&logo=tailwindcss&logoColor=38BDF8)

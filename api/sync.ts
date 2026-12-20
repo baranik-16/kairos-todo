@@ -1,12 +1,15 @@
+import { get as getBlob, put as putBlob } from '@vercel/blob';
+
 /**
  * Vercel Serverless Function for Kairos Cross-Device Sync.
  *
- * Uses Upstash Redis (connectable in 1 click from Vercel Dashboard -> Storage -> Upstash Redis)
- * via standard REST calls (zero extra npm dependencies).
+ * Storage backends (auto-detected from Vercel environment variables):
+ *  1. Private Vercel Blob (`BLOB_READ_WRITE_TOKEN`) — provisioned directly via Vercel Storage
+ *  2. Upstash Redis (`UPSTASH_REDIS_REST_*` or `KV_REST_API_*`)
  *
- * Supports both UPSTASH_REDIS_REST_* and KV_REST_API_* environment variable names.
- * Merges tasks per-item using Last-Write-Wins (`updatedAt`) with `deletedAt` tombstones
- * so edits, completions, deadlines, and deletions on phone and laptop never overwrite each other.
+ * - GET  /api/sync?vaultId=...  -> Read-only pull (0 write ops)
+ * - POST /api/sync              -> Atomic Last-Write-Wins merge (`updatedAt` + `deletedAt` tombstones);
+ *                                  skips writing when merged state is unchanged.
  */
 
 interface SyncTask {
@@ -58,6 +61,10 @@ function getRedisConfig(): { url: string; token: string } | null {
   return { url: url.replace(/\/+$/, ''), token };
 }
 
+function hasBlobStorage(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+}
+
 async function redisCommand<T = unknown>(
   cfg: { url: string; token: string },
   command: string[],
@@ -79,6 +86,56 @@ async function redisCommand<T = unknown>(
     throw new Error(payload.error);
   }
   return payload.result as T;
+}
+
+async function readVault(vaultId: string): Promise<StoredVault | null> {
+  const redis = getRedisConfig();
+  if (redis) {
+    const raw = await redisCommand<string | null>(redis, [
+      'GET',
+      `kairos:vault:${vaultId}`,
+    ]);
+    if (!raw) return null;
+    return JSON.parse(raw) as StoredVault;
+  }
+
+  if (hasBlobStorage()) {
+    const pathname = `vaults/${vaultId}.json`;
+    const result = await getBlob(pathname, {
+      access: 'private',
+      useCache: false,
+    });
+    if (!result || result.statusCode !== 200 || !result.stream) {
+      return null;
+    }
+    const text = await new Response(result.stream).text();
+    if (!text) return null;
+    return JSON.parse(text) as StoredVault;
+  }
+
+  return null;
+}
+
+async function writeVault(vaultId: string, vault: StoredVault): Promise<void> {
+  const body = JSON.stringify(vault);
+  const redis = getRedisConfig();
+  if (redis) {
+    await redisCommand(redis, ['SET', `kairos:vault:${vaultId}`, body]);
+    return;
+  }
+
+  if (hasBlobStorage()) {
+    await putBlob(`vaults/${vaultId}.json`, body, {
+      access: 'private',
+      allowOverwrite: true,
+      addRandomSuffix: false,
+      contentType: 'application/json',
+    });
+  }
+}
+
+function isStorageConfigured(): boolean {
+  return Boolean(getRedisConfig() || hasBlobStorage());
 }
 
 function sanitizeTask(raw: unknown): SyncTask | null {
@@ -121,7 +178,10 @@ function parseTimestamp(iso: string | undefined): number {
 }
 
 function isUntouchedSeedTask(task: SyncTask): boolean {
-  return task.id.startsWith('seed-') && parseTimestamp(task.updatedAt) <= Date.parse('2021-01-01T00:00:00.000Z');
+  return (
+    task.id.startsWith('seed-') &&
+    parseTimestamp(task.updatedAt) <= Date.parse('2021-01-01T00:00:00.000Z')
+  );
 }
 
 function mergeTaskLists(remoteTasks: SyncTask[], incomingTasks: SyncTask[]): SyncTask[] {
@@ -138,7 +198,6 @@ function mergeTaskLists(remoteTasks: SyncTask[], incomingTasks: SyncTask[]): Syn
   }
 
   for (const task of incomingTasks) {
-    // Do not let untouched default demo tasks from a newly paired phone pollute an existing cloud vault
     if (remoteHasRealData && isUntouchedSeedTask(task)) {
       continue;
     }
@@ -152,19 +211,19 @@ function mergeTaskLists(remoteTasks: SyncTask[], incomingTasks: SyncTask[]): Syn
     }
   }
 
-  // Prune tombstones older than 30 days to keep payload slim
   const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const merged = Array.from(map.values()).filter((task) => {
     if (!task.deletedAt) return true;
     return parseTimestamp(task.deletedAt) > thirtyDaysAgo;
   });
 
-  return merged.slice(0, MAX_TASKS);
+  return merged
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .slice(0, MAX_TASKS);
 }
 
 export async function GET(request: Request): Promise<Response> {
-  const cfg = getRedisConfig();
-  if (!cfg) {
+  if (!isStorageConfigured()) {
     return json({ configured: false, error: 'Cloud storage not configured yet.' }, 503);
   }
 
@@ -175,8 +234,8 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    const raw = await redisCommand<string | null>(cfg, ['GET', `kairos:vault:${vaultId}`]);
-    if (!raw) {
+    const existing = await readVault(vaultId);
+    if (!existing) {
       return json({
         configured: true,
         tasks: [],
@@ -184,11 +243,10 @@ export async function GET(request: Request): Promise<Response> {
         exists: false,
       });
     }
-    const parsed = JSON.parse(raw) as StoredVault;
     return json({
       configured: true,
-      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-      updatedAt: parsed.updatedAt ?? new Date().toISOString(),
+      tasks: Array.isArray(existing.tasks) ? existing.tasks : [],
+      updatedAt: existing.updatedAt ?? new Date().toISOString(),
       exists: true,
     });
   } catch (err) {
@@ -203,8 +261,7 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const cfg = getRedisConfig();
-  if (!cfg) {
+  if (!isStorageConfigured()) {
     return json({ configured: false, error: 'Cloud storage not configured yet.' }, 503);
   }
 
@@ -232,38 +289,39 @@ export async function POST(request: Request): Promise<Response> {
     .filter((t): t is SyncTask => t !== null)
     .slice(0, MAX_TASKS);
 
-  const key = `kairos:vault:${vaultId}`;
-
   try {
-    const rawExisting = await redisCommand<string | null>(cfg, ['GET', key]);
-    let remoteTasks: SyncTask[] = [];
-    if (rawExisting) {
-      try {
-        const parsed = JSON.parse(rawExisting) as StoredVault;
-        if (Array.isArray(parsed.tasks)) {
-          remoteTasks = parsed.tasks
-            .map(sanitizeTask)
-            .filter((t): t is SyncTask => t !== null);
-        }
-      } catch {
-        remoteTasks = [];
-      }
-    }
+    const existingVault = await readVault(vaultId);
+    const remoteTasks = Array.isArray(existingVault?.tasks)
+      ? existingVault.tasks
+          .map(sanitizeTask)
+          .filter((t): t is SyncTask => t !== null)
+          .sort((a, b) => a.id.localeCompare(b.id))
+      : [];
 
     const merged = mergeTaskLists(remoteTasks, incoming);
-    const updatedAt = new Date().toISOString();
-    const nextVault: StoredVault = {
-      version: 1,
-      updatedAt,
-      tasks: merged,
-    };
 
-    await redisCommand(cfg, ['SET', key, JSON.stringify(nextVault)]);
+    // Skip writing if the merged payload is identical to remote (saves Blob/Redis write quota)
+    const unchanged =
+      existingVault !== null &&
+      JSON.stringify(remoteTasks) === JSON.stringify(merged);
+
+    const updatedAt = unchanged
+      ? existingVault.updatedAt
+      : new Date().toISOString();
+
+    if (!unchanged) {
+      await writeVault(vaultId, {
+        version: 1,
+        updatedAt,
+        tasks: merged,
+      });
+    }
 
     return json({
       configured: true,
       tasks: merged,
       updatedAt,
+      written: !unchanged,
     });
   } catch (err) {
     return json(

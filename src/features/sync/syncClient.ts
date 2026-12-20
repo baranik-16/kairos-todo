@@ -60,6 +60,55 @@ export function extractPairKeyFromHash(): string | null {
   return raw.length >= 6 ? normalizeSyncKey(raw) : null;
 }
 
+export async function pullTasksFromCloud(vaultId: string): Promise<SyncResponse> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return { ok: false, offline: true, error: 'You are offline.' };
+  }
+
+  try {
+    const res = await fetch(`/api/sync?vaultId=${encodeURIComponent(vaultId)}`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+
+    const contentType = res.headers.get('content-type') ?? '';
+    if (!contentType.includes('application/json')) {
+      return {
+        ok: false,
+        notConfigured: true,
+        error: 'Cloud sync API is active on Vercel deployments with Storage connected.',
+      };
+    }
+
+    const data = (await res.json()) as {
+      configured?: boolean;
+      tasks?: Task[];
+      updatedAt?: string;
+      error?: string;
+    };
+
+    if (res.status === 503 || data.configured === false) {
+      return {
+        ok: false,
+        notConfigured: true,
+        error: data.error ?? 'Cloud storage is not connected on Vercel yet.',
+      };
+    }
+
+    if (!res.ok) {
+      return { ok: false, error: data.error ?? `Sync read failed (${res.status})` };
+    }
+
+    return {
+      ok: true,
+      tasks: Array.isArray(data.tasks) ? data.tasks : [],
+      updatedAt: data.updatedAt ?? new Date().toISOString(),
+    };
+  } catch {
+    return { ok: false, offline: true, error: 'Could not reach sync server.' };
+  }
+}
+
 export async function syncTasksWithCloud(
   vaultId: string,
   tasks: Task[],

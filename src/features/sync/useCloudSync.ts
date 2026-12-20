@@ -4,6 +4,7 @@ import {
   extractPairKeyFromHash,
   generateSyncKey,
   normalizeSyncKey,
+  pullTasksFromCloud,
   syncTasksWithCloud,
 } from '@/features/sync/syncClient';
 import { useTaskStore } from '@/store/useTaskStore';
@@ -79,7 +80,7 @@ export function useCloudSync({ onPairedFromLink }: UseCloudSyncOptions = {}) {
   }, [onPairedFromLink]);
 
   const runSync = useCallback(
-    async (explicitKey?: string | null) => {
+    async (explicitKey?: string | null, mode: 'push' | 'pull' = 'push') => {
       const activeKey = explicitKey !== undefined ? explicitKey : syncKey;
       if (!activeKey) {
         setStatus('local');
@@ -98,8 +99,10 @@ export function useCloudSync({ onPairedFromLink }: UseCloudSyncOptions = {}) {
 
       try {
         const vaultId = await deriveVaultId(activeKey);
-        const currentTasks = useTaskStore.getState().tasks;
-        const result = await syncTasksWithCloud(vaultId, currentTasks);
+        const result =
+          mode === 'pull'
+            ? await pullTasksFromCloud(vaultId)
+            : await syncTasksWithCloud(vaultId, useTaskStore.getState().tasks);
 
         if (result.ok && result.tasks) {
           mergeSyncedTasks(result.tasks);
@@ -129,7 +132,7 @@ export function useCloudSync({ onPairedFromLink }: UseCloudSyncOptions = {}) {
         if (pendingAgainRef.current) {
           pendingAgainRef.current = false;
           window.setTimeout(() => {
-            void runSync();
+            void runSync(undefined, 'push');
           }, 400);
         }
       }
@@ -137,42 +140,42 @@ export function useCloudSync({ onPairedFromLink }: UseCloudSyncOptions = {}) {
     [syncKey, mergeSyncedTasks],
   );
 
-  // Sync on initial mount / whenever syncKey changes
+  // Sync on initial mount / whenever syncKey changes (full merge)
   useEffect(() => {
     if (!syncKey) {
       setStatus('local');
       return;
     }
-    void runSync(syncKey);
+    void runSync(syncKey, 'push');
   }, [syncKey, runSync]);
 
   // Debounced sync after local mutations (add / edit / toggle / delete / snooze)
   useEffect(() => {
     if (!syncKey || mutationRevision === 0) return;
     const timer = window.setTimeout(() => {
-      void runSync(syncKey);
+      void runSync(syncKey, 'push');
     }, 900);
     return () => window.clearTimeout(timer);
   }, [mutationRevision, syncKey, runSync]);
 
-  // Sync on tab focus, visibility return, online reconnect, and 12s poll while visible
+  // Read-only pull on tab focus, visibility return, online reconnect, and 45s poll while visible
   useEffect(() => {
     if (!syncKey) return;
 
     const handleVisible = () => {
       if (document.visibilityState === 'visible') {
-        void runSync(syncKey);
+        void runSync(syncKey, 'pull');
       }
     };
     const handleOnline = () => {
-      void runSync(syncKey);
+      void runSync(syncKey, 'push');
     };
 
     const pollId = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
-        void runSync(syncKey);
+        void runSync(syncKey, 'pull');
       }
-    }, 12_000);
+    }, 45_000);
 
     document.addEventListener('visibilitychange', handleVisible);
     window.addEventListener('focus', handleVisible);
