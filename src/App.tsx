@@ -5,6 +5,7 @@ import { Bell, Sparkles } from 'lucide-react';
 import { Icon } from '@/components/Icon';
 import { ToastViewport, type ToastItem } from '@/components/Toast';
 import { DesignShowcase } from '@/features/design/DesignShowcase';
+import { FocusStage } from '@/features/focus/FocusStage';
 import { OverdueBanner } from '@/features/reminders/OverdueBanner';
 import { RemindersPopover } from '@/features/reminders/RemindersPopover';
 import {
@@ -22,12 +23,14 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useRubberBandScroll } from '@/hooks/useRubberBandScroll';
 import { useTheme } from '@/hooks/useTheme';
+import { cn } from '@/lib/cn';
 import {
   computeTaskStats,
   filterTasks,
   formatDueSummary,
   groupTasksIntoLanes,
 } from '@/lib/heat';
+import { useFocusStore } from '@/store/useFocusStore';
 import { useTaskStore } from '@/store/useTaskStore';
 
 function isDesignRoute(): boolean {
@@ -44,6 +47,10 @@ export function App() {
   const toggleTask = useTaskStore((s) => s.toggle);
   const snoozeTask = useTaskStore((s) => s.snooze);
   const rescheduleOverdueToToday = useTaskStore((s) => s.rescheduleOverdueToToday);
+
+  const focusTaskId = useFocusStore((s) => s.taskId);
+  const openFocusStage = useFocusStore((s) => s.openStage);
+  const closeFocusStage = useFocusStore((s) => s.closeStage);
 
   const [showDesign, setShowDesign] = useState<boolean>(isDesignRoute);
   const [activeTab, setActiveTab] = useState<FilterTab>('today');
@@ -63,6 +70,18 @@ export function App() {
   const topBarRef = useRef<TopBarHandle>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
   const skeletonTimerRef = useRef<number | null>(null);
+
+  const stagedTask = useMemo(
+    () => (focusTaskId ? tasks.find((t) => t.id === focusTaskId) ?? null : null),
+    [focusTaskId, tasks],
+  );
+
+  // Clean up if a persisted focus task was removed
+  useEffect(() => {
+    if (focusTaskId && !stagedTask) {
+      closeFocusStage();
+    }
+  }, [focusTaskId, stagedTask, closeFocusStage]);
 
   // Refresh "now" every 30s so heat rises dynamically as deadlines near
   useEffect(() => {
@@ -84,23 +103,20 @@ export function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const pushNotice = useCallback(
-    (message: string) => {
-      const id = crypto.randomUUID();
-      setToasts((prev) => [
-        ...prev.slice(-3),
-        {
-          id,
-          title: message,
-          icon: <Icon icon={Sparkles} size={16} />,
-        },
-      ]);
-      window.setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 3400);
-    },
-    [],
-  );
+  const pushNotice = useCallback((message: string) => {
+    const id = crypto.randomUUID();
+    setToasts((prev) => [
+      ...prev.slice(-3),
+      {
+        id,
+        title: message,
+        icon: <Icon icon={Sparkles} size={16} />,
+      },
+    ]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3400);
+  }, []);
 
   const handleReminderFire = useCallback(
     (fired: FiredReminder) => {
@@ -210,16 +226,33 @@ export function App() {
 
   const handleFocusTask = useCallback(
     (task: Task) => {
-      pushNotice(`Focus stage ready in Phase 5 ("${task.title}")`);
+      setExpandedTaskId(null);
+      setRemindersOpen(false);
+      openFocusStage(task.id);
     },
-    [pushNotice],
+    [openFocusStage],
+  );
+
+  const handleCompleteFromFocus = useCallback(
+    (task: Task) => {
+      if (task.status === 'open') {
+        toggleTask(task.id);
+        pushNotice(`Completed "${task.title}"`);
+      }
+    },
+    [toggleTask, pushNotice],
   );
 
   useKeyboardShortcuts({
-    onNewTask: () => quickAddRef.current?.focus(),
-    onSearch: () => topBarRef.current?.focusSearch(),
+    onNewTask: () => {
+      if (!stagedTask) quickAddRef.current?.focus();
+    },
+    onSearch: () => {
+      if (!stagedTask) topBarRef.current?.focusSearch();
+    },
     onToggleTheme: () => topBarRef.current?.triggerThemeToggle(),
     onFocusTopTask: () => {
+      if (stagedTask) return;
       const top = lanes.now[0] ?? lanes.next[0] ?? lanes.later[0];
       if (top) handleFocusTask(top);
     },
@@ -248,157 +281,181 @@ export function App() {
     .filter(Boolean)
     .join(' · ');
 
+  const isStaged = Boolean(stagedTask);
+
   return (
-    <div className="min-h-dvh bg-[var(--bg)] text-[var(--fg)] pb-28 sm:pb-16">
-      <TopBar
-        ref={topBarRef}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onOpenDesign={() => navigateDesign(true)}
-        onNotify={pushNotice}
-        upcomingReminderCount={upcomingReminders.length}
-        remindersMuted={remindersMuted}
-        remindersOpen={remindersOpen}
-        onToggleReminders={() => setRemindersOpen((o) => !o)}
-        remindersAnchorRef={bellRef}
-      />
-
-      <RemindersPopover
-        open={remindersOpen}
-        onClose={() => setRemindersOpen(false)}
-        anchorRef={bellRef}
-        upcoming={upcomingReminders}
-        muted={remindersMuted}
-        onToggleMute={() => setRemindersMuted((m) => !m)}
-        permission={permission}
-        onRequestPermission={requestPermission}
-        onNotify={pushNotice}
-      />
-
-      <motion.main
-        style={{ y: pageElasticY }}
-        className="mx-auto max-w-6xl px-4 sm:px-6 pt-7 sm:pt-10 space-y-6"
-      >
-        {/* Hero Headline & Stats */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-5 items-end">
-          <div className="space-y-1.5">
-            <p className="text-[var(--text-sm)] text-[var(--fg-secondary)]">
-              {greetingSubtext}
-            </p>
-            <h1
-              className="font-semibold leading-[1.06] text-[var(--fg)]"
-              style={{
-                fontSize: 'clamp(1.9rem, 4.6vw, var(--text-display))',
-                letterSpacing: 'var(--tracking-tight)',
-              }}
-            >
-              What deserves your{' '}
-              <em className="font-headline-italic text-[1.12em]">attention</em>{' '}
-              today?
-            </h1>
-          </div>
-
-          <div className="lg:min-w-[340px]">
-            <StatsStrip stats={stats} />
-          </div>
-        </div>
-
-        {/* Calm Overdue Reschedule Banner */}
-        <OverdueBanner
-          overdueCount={stats.overdue}
-          dismissed={overdueDismissed}
-          onReschedule={() => {
-            const moved = rescheduleOverdueToToday();
-            setNow(new Date());
-            if (moved > 0) {
-              pushNotice(
-                `Moved ${moved} overdue ${moved === 1 ? 'task' : 'tasks'} to today`,
-              );
-            }
-          }}
-          onDismiss={() => setOverdueDismissed(true)}
-        />
-
-        {/* Quick Add Bar (top-centre on desktop, fixed thumb-reach on mobile) */}
-        <div className="sm:max-w-2xl sm:mx-auto">
-          <QuickAddBar
-            ref={quickAddRef}
-            onAdded={(title) => pushNotice(`Added "${title}"`)}
+    <LayoutGroup>
+      <div className="min-h-dvh bg-[var(--bg)] text-[var(--fg)] pb-28 sm:pb-16">
+        {/* Background workspace — dims to 25% & blurs to 8px when Focus Stage is active */}
+        <motion.div
+          aria-hidden={isStaged}
+          animate={
+            isStaged
+              ? {
+                  opacity: 0.25,
+                  filter: reducedMotion ? 'blur(0px)' : 'blur(8px)',
+                  scale: reducedMotion ? 1 : 0.99,
+                }
+              : { opacity: 1, filter: 'blur(0px)', scale: 1 }
+          }
+          transition={{ duration: reducedMotion ? 0.1 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+          className={cn(isStaged && 'pointer-events-none select-none')}
+        >
+          <TopBar
+            ref={topBarRef}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onOpenDesign={() => navigateDesign(true)}
+            onNotify={pushNotice}
+            upcomingReminderCount={upcomingReminders.length}
+            remindersMuted={remindersMuted}
+            remindersOpen={remindersOpen}
+            onToggleReminders={() => setRemindersOpen((o) => !o)}
+            remindersAnchorRef={bellRef}
           />
-        </div>
 
-        {/* Filter Pills & Tags */}
-        <FilterBar
-          activeTab={activeTab}
-          onSelectTab={handleSelectTab}
-          counts={tabCounts}
-          tags={availableTags}
-          activeTag={activeTag}
-          onSelectTag={handleSelectTag}
+          <RemindersPopover
+            open={remindersOpen}
+            onClose={() => setRemindersOpen(false)}
+            anchorRef={bellRef}
+            upcoming={upcomingReminders}
+            muted={remindersMuted}
+            onToggleMute={() => setRemindersMuted((m) => !m)}
+            permission={permission}
+            onRequestPermission={requestPermission}
+            onNotify={pushNotice}
+          />
+
+          <motion.main
+            style={{ y: pageElasticY }}
+            className="mx-auto max-w-6xl px-4 sm:px-6 pt-7 sm:pt-10 space-y-6"
+          >
+            {/* Hero Headline & Stats */}
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-5 items-end">
+              <div className="space-y-1.5">
+                <p className="text-[var(--text-sm)] text-[var(--fg-secondary)]">
+                  {greetingSubtext}
+                </p>
+                <h1
+                  className="font-semibold leading-[1.06] text-[var(--fg)]"
+                  style={{
+                    fontSize: 'clamp(1.9rem, 4.6vw, var(--text-display))',
+                    letterSpacing: 'var(--tracking-tight)',
+                  }}
+                >
+                  What deserves your{' '}
+                  <em className="font-headline-italic text-[1.12em]">attention</em>{' '}
+                  today?
+                </h1>
+              </div>
+
+              <div className="lg:min-w-[340px]">
+                <StatsStrip stats={stats} />
+              </div>
+            </div>
+
+            {/* Calm Overdue Reschedule Banner */}
+            <OverdueBanner
+              overdueCount={stats.overdue}
+              dismissed={overdueDismissed}
+              onReschedule={() => {
+                const moved = rescheduleOverdueToToday();
+                setNow(new Date());
+                if (moved > 0) {
+                  pushNotice(
+                    `Moved ${moved} overdue ${moved === 1 ? 'task' : 'tasks'} to today`,
+                  );
+                }
+              }}
+              onDismiss={() => setOverdueDismissed(true)}
+            />
+
+            {/* Quick Add Bar (top-centre on desktop, fixed thumb-reach on mobile) */}
+            <div className="sm:max-w-2xl sm:mx-auto">
+              <QuickAddBar
+                ref={quickAddRef}
+                onAdded={(title) => pushNotice(`Added "${title}"`)}
+              />
+            </div>
+
+            {/* Filter Pills & Tags */}
+            <FilterBar
+              activeTab={activeTab}
+              onSelectTab={handleSelectTab}
+              counts={tabCounts}
+              tags={availableTags}
+              activeTag={activeTag}
+              onSelectTag={handleSelectTag}
+            />
+
+            {/* Three Thermal Lanes (with Doherty-threshold skeleton handoff) */}
+            <AnimatePresence mode="wait">
+              {isFiltering ? (
+                <SkeletonLanes key="skeleton" />
+              ) : (
+                <motion.div
+                  key={`${activeTab}-${activeTag ?? 'all'}`}
+                  initial={
+                    reducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, filter: 'blur(5px)' }
+                  }
+                  animate={
+                    reducedMotion
+                      ? { opacity: 1 }
+                      : { opacity: 1, filter: 'blur(0px)' }
+                  }
+                  exit={
+                    reducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, filter: 'blur(4px)' }
+                  }
+                  transition={{ duration: reducedMotion ? 0.08 : 0.18 }}
+                  className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start"
+                >
+                  <PriorityLane
+                    priority="now"
+                    tasks={lanes.now}
+                    expandedTaskId={expandedTaskId}
+                    onExpandTask={setExpandedTaskId}
+                    onFocusTask={handleFocusTask}
+                    onNotify={pushNotice}
+                    now={now}
+                  />
+                  <PriorityLane
+                    priority="next"
+                    tasks={lanes.next}
+                    expandedTaskId={expandedTaskId}
+                    onExpandTask={setExpandedTaskId}
+                    onFocusTask={handleFocusTask}
+                    onNotify={pushNotice}
+                    now={now}
+                  />
+                  <PriorityLane
+                    priority="later"
+                    tasks={lanes.later}
+                    expandedTaskId={expandedTaskId}
+                    onExpandTask={setExpandedTaskId}
+                    onFocusTask={handleFocusTask}
+                    onNotify={pushNotice}
+                    now={now}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.main>
+        </motion.div>
+
+        {/* Stage the Focus Overlay */}
+        <FocusStage
+          task={stagedTask}
+          onCompleteTask={handleCompleteFromFocus}
         />
 
-        {/* Three Thermal Lanes (with Doherty-threshold skeleton handoff) */}
-        <LayoutGroup>
-          <AnimatePresence mode="wait">
-            {isFiltering ? (
-              <SkeletonLanes key="skeleton" />
-            ) : (
-              <motion.div
-                key={`${activeTab}-${activeTag ?? 'all'}`}
-                initial={
-                  reducedMotion
-                    ? { opacity: 0 }
-                    : { opacity: 0, filter: 'blur(5px)' }
-                }
-                animate={
-                  reducedMotion
-                    ? { opacity: 1 }
-                    : { opacity: 1, filter: 'blur(0px)' }
-                }
-                exit={
-                  reducedMotion
-                    ? { opacity: 0 }
-                    : { opacity: 0, filter: 'blur(4px)' }
-                }
-                transition={{ duration: reducedMotion ? 0.08 : 0.18 }}
-                className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start"
-              >
-                <PriorityLane
-                  priority="now"
-                  tasks={lanes.now}
-                  expandedTaskId={expandedTaskId}
-                  onExpandTask={setExpandedTaskId}
-                  onFocusTask={handleFocusTask}
-                  onNotify={pushNotice}
-                  now={now}
-                />
-                <PriorityLane
-                  priority="next"
-                  tasks={lanes.next}
-                  expandedTaskId={expandedTaskId}
-                  onExpandTask={setExpandedTaskId}
-                  onFocusTask={handleFocusTask}
-                  onNotify={pushNotice}
-                  now={now}
-                />
-                <PriorityLane
-                  priority="later"
-                  tasks={lanes.later}
-                  expandedTaskId={expandedTaskId}
-                  onExpandTask={setExpandedTaskId}
-                  onFocusTask={handleFocusTask}
-                  onNotify={pushNotice}
-                  now={now}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </LayoutGroup>
-      </motion.main>
-
-      <ToastViewport toasts={toasts} onDismiss={dismissToast} />
-    </div>
+        <ToastViewport toasts={toasts} onDismiss={dismissToast} />
+      </div>
+    </LayoutGroup>
   );
 }
