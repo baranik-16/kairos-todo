@@ -1,0 +1,184 @@
+/* ==========================================================================
+   KAIROS DESIGN SYSTEM TOKENS (OKLCH ONLY)
+   ========================================================================== */
+
+:root {
+  /* 10-step warm-tinted neutral ramp (hue ~78, chroma 0.005–0.014) */
+  --n-50:  oklch(0.986 0.006 82);
+  --n-100: oklch(0.962 0.008 80);
+  --n-200: oklch(0.922 0.010 78);
+  --n-300: oklch(0.848 0.011 78);
+  --n-400: oklch(0.715 0.012 76);
+  --n-500: oklch(0.575 0.012 75);
+  --n-600: oklch(0.455 0.012 74);
+  --n-700: oklch(0.345 0.011 74);
+  --n-800: oklch(0.245 0.010 73);
+  --n-900: oklch(0.180 0.009 72);
+  --n-950: oklch(0.140 0.008 72);
+
+  /* Core Heat Accents (OKLCH) */
+  --heat-now:   oklch(0.72 0.17 35);
+  --heat-next:  oklch(0.82 0.13 85);
+  --heat-later: oklch(0.74 0.11 235);
+
+  /* Semantic accents */
+  --success: oklch(0.68 0.14 152);
+  --danger:  oklch(0.62 0.19 25);
+
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif-italic: "Instrument Serif", Georgia, serif;
+
+  /* Scale: 12 / 14 / 16 / 20 / 28 / 44 */
+  --text-xs:      0.75rem;   /* 12px */
+  --text-sm:      0.875rem;  /* 14px */
+  --text-base:    1rem;      /* 16px */
+  --text-lg:      1.25rem;   /* 20px */
+  --text-xl:      1.75rem;   /* 28px */
+  --text-display: 2.75rem;   /* 44px */
+
+  --tracking-tight:  -0.03em;
+  --tracking-snug:   -0.015em;
+  --tracking-normal:  0em;
+
+  /* Radii */
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   22px;
+  --radius-pill: 9999px;
+
+  /* Durations & Easings */
+  --dur-instant: 90ms;
+  --dur-fast:    160ms;
+  --dur-base:    220ms;
+  --dur-slow:    360ms;
+  --dur-wipe:    650ms;
+
+  --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* ==========================================================================
+   LIGHT THEME
+   ========================================================================== */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg:           var(--n-50);
+  --bg-subtle:    var(--n-100);
+  --surface:      oklch(0.996 0.004 82);
+  --surface-2:    var(--n-100);
+  --surface-glass: oklch(0.992 0.005 82 / 0.82);
+
+  --fg:           var(--n-900);
+  --fg-secondary: var(--n-600);
+  --fg-muted:     var(--n-500);
+  --fg-inverse:   var(--n-50);
+
+  /* Theme-tuned WCAG AA text & soft fills for each heat level */
+  --heat-now-fg:   oklch(0.47 0.16 32);
+  --heat-now-bg:   oklch(0.72 0.17 35 / 0.13);
+  --heat-now-glow: oklch(0.72 0.17 35 / 0.24);
+
+  --heat-next-fg:   oklch(0.45 0.12 78);
+  --heat-next-bg:   oklch(0.82 0.13 85 / 0.18);
+  --heat-next-glow: oklch(0.82 0.13 85 / 0.24);
+
+  --heat-later-fg:   oklch(0.42 0.11 235);
+  --heat-later-bg:   oklch(0.74 0.11 235 / 0.14);
+  --heat-later-glow: oklch(0.74 0.11 235 / 0.22);
+
+  --success-fg: oklch(0.42 0.13 152);
+  --success-bg: oklch(0.68 0.14 152 / 0.14);
+  --danger-fg:  oklch(0.47 0.18 25);
+  --danger-bg:  oklch(0.62 0.19 25 / 0.12);
+
+  /* Alpha Borders — adapt to every surface, never solid grey */
+  --border-subtle: oklch(from var(--fg) l c h / 0.07);
+  --border:        oklch(from var(--fg) l c h / 0.12);
+  --border-hover:  oklch(from var(--fg) l c h / 0.22);
+  --border-strong: oklch(from var(--fg) l c h / 0.30);
+  --ring:          oklch(from var(--fg) l c h / 0.28);
+
+  /* Vivid OKLCH gradients */
+  --grad-now:      linear-gradient(in oklch 115deg, oklch(0.72 0.17 35 / 0.18), oklch(0.78 0.14 58 / 0.06));
+  --grad-next:     linear-gradient(in oklch 115deg, oklch(0.82 0.13 85 / 0.22), oklch(0.86 0.09 98 / 0.06));
+  --grad-later:    linear-gradient(in oklch 115deg, oklch(0.74 0.11 235 / 0.18), oklch(0.78 0.09 205 / 0.06));
+  --grad-progress: linear-gradient(in oklch 95deg, oklch(0.66 0.17 35), oklch(0.75 0.15 62));
+  --grad-danger:   linear-gradient(in oklch 95deg, oklch(0.58 0.19 25 / 0.24), oklch(0.66 0.17 35 / 0.34));
+
+  /* Layered light-mode shadows */
+  --shadow-card:
+    0 1px 2px oklch(0.2 0.01 75 / 0.04),
+    0 4px 12px oklch(0.2 0.01 75 / 0.04);
+  --shadow-card-hover:
+    0 2px 6px oklch(0.2 0.01 75 / 0.06),
+    0 10px 24px oklch(0.2 0.01 75 / 0.07);
+  --shadow-floating:
+    0 4px 12px oklch(0.2 0.01 75 / 0.07),
+    0 18px 42px oklch(0.2 0.01 75 / 0.11);
+  --surface-inner-glow: none;
+}
+
+/* ==========================================================================
+   DARK THEME
+   ========================================================================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg:            var(--n-950);
+  --bg-subtle:     var(--n-900);
+  --surface:       oklch(0.195 0.009 73);
+  --surface-2:     oklch(0.235 0.010 74);
+  --surface-glass: oklch(0.195 0.009 73 / 0.82);
+
+  --fg:           oklch(0.955 0.008 82);
+  --fg-secondary: oklch(0.765 0.011 78);
+  --fg-muted:     oklch(0.610 0.011 76);
+  --fg-inverse:   var(--n-950);
+
+  /* Vivid luminous heat tones tuned for WCAG AA on dark */
+  --heat-now-fg:   oklch(0.81 0.15 38);
+  --heat-now-bg:   oklch(0.72 0.17 35 / 0.17);
+  --heat-now-glow: oklch(0.72 0.17 35 / 0.32);
+
+  --heat-next-fg:   oklch(0.87 0.12 85);
+  --heat-next-bg:   oklch(0.82 0.13 85 / 0.16);
+  --heat-next-glow: oklch(0.82 0.13 85 / 0.25);
+
+  --heat-later-fg:   oklch(0.81 0.10 232);
+  --heat-later-bg:   oklch(0.74 0.11 235 / 0.16);
+  --heat-later-glow: oklch(0.74 0.11 235 / 0.25);
+
+  --success-fg: oklch(0.79 0.13 152);
+  --success-bg: oklch(0.68 0.14 152 / 0.18);
+  --danger-fg:  oklch(0.77 0.16 25);
+  --danger-bg:  oklch(0.62 0.19 25 / 0.18);
+
+  /* Alpha Borders */
+  --border-subtle: oklch(from var(--fg) l c h / 0.07);
+  --border:        oklch(from var(--fg) l c h / 0.12);
+  --border-hover:  oklch(from var(--fg) l c h / 0.22);
+  --border-strong: oklch(from var(--fg) l c h / 0.32);
+  --ring:          oklch(from var(--fg) l c h / 0.30);
+
+  /* Vivid OKLCH gradients */
+  --grad-now:      linear-gradient(in oklch 115deg, oklch(0.72 0.17 35 / 0.22), oklch(0.76 0.14 58 / 0.05));
+  --grad-next:     linear-gradient(in oklch 115deg, oklch(0.82 0.13 85 / 0.20), oklch(0.84 0.09 98 / 0.05));
+  --grad-later:    linear-gradient(in oklch 115deg, oklch(0.74 0.11 235 / 0.20), oklch(0.76 0.09 205 / 0.05));
+  --grad-progress: linear-gradient(in oklch 95deg, oklch(0.72 0.17 35), oklch(0.82 0.13 80));
+  --grad-danger:   linear-gradient(in oklch 95deg, oklch(0.62 0.19 25 / 0.32), oklch(0.70 0.17 35 / 0.42));
+
+  /* Luminous inner borders + ambient depth in dark mode */
+  --shadow-card:
+    inset 0 1px 0 oklch(1 0 0 / 0.07),
+    0 2px 10px oklch(0 0 0 / 0.26);
+  --shadow-card-hover:
+    inset 0 1px 0 oklch(1 0 0 / 0.11),
+    0 8px 26px oklch(0 0 0 / 0.38);
+  --shadow-floating:
+    inset 0 1px 0 oklch(1 0 0 / 0.11),
+    0 18px 48px oklch(0 0 0 / 0.52);
+  --surface-inner-glow: inset 0 1px 0 oklch(1 0 0 / 0.07);
+}
