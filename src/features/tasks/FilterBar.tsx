@@ -28,12 +28,12 @@ export function FilterBar({
   onSelectTag,
 }: FilterBarProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
       {/* Primary 4 filter pills (Hick's Law) */}
       <div
         role="tablist"
         aria-label="Filter tasks"
-        className="flex items-center gap-1.5 overflow-x-auto pb-0.5 thin-scroll"
+        className="flex flex-wrap items-center gap-1.5"
       >
         {TABS.map((tab) => (
           <Pill
@@ -54,7 +54,7 @@ export function FilterBar({
       {tags.length > 0 && (
         <div
           aria-label="Filter by tag"
-          className="flex items-center gap-1.5 overflow-x-auto pb-0.5 thin-scroll"
+          className="flex flex-wrap items-center gap-1.5"
         >
           {tags.map((tag) => {
             const isSelected = activeTag === tag;
@@ -66,8 +66,8 @@ export function FilterBar({
                 onClick={() => onSelectTag(isSelected ? null : tag)}
                 className={
                   isSelected
-                    ? 'inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-full text-[var(--text-xs)] font-medium bg-[var(--heat-now-bg)] text-[var(--heat-now-fg)] border border-[oklch(from_var(--heat-now)_l_c_h/0.35)] cursor-pointer transition-colors whitespace-nowrap'
-                    : 'inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-full text-[var(--text-xs)] font-medium bg-[var(--surface)] text-[var(--fg-secondary)] border border-[var(--border)] hover:border-[var(--border-hover)] hover:text-[var(--fg)] cursor-pointer transition-colors whitespace-nowrap'
+                    ? 'inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-full text-xs font-medium bg-[var(--heat-now-bg)] text-[var(--heat-now-fg)] border border-[oklch(from_var(--heat-now)_l_c_h/0.35)] cursor-pointer transition-colors whitespace-nowrap'
+                    : 'inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-full text-xs font-medium bg-[var(--surface)] text-[var(--fg-secondary)] border border-[var(--border)] hover:border-[var(--border-hover)] hover:text-[var(--fg)] cursor-pointer transition-colors whitespace-nowrap'
                 }
               >
                 <Icon icon={isSelected ? X : Hash} size={16} />

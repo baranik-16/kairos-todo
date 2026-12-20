@@ -17,7 +17,7 @@ export const Input = forwardRef<
         'bg-[var(--surface)] text-[var(--fg)] placeholder:text-[var(--fg-muted)]',
         'border border-[var(--border)] hover:border-[var(--border-hover)]',
         'focus:border-[var(--border-strong)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]',
-        'text-[var(--text-sm)] transition-[border-color,box-shadow] duration-150',
+        'text-sm transition-[border-color,box-shadow] duration-150',
         className,
       )}
       {...props}
@@ -37,7 +37,7 @@ export const Textarea = forwardRef<
         'bg-[var(--surface-2)] text-[var(--fg)] placeholder:text-[var(--fg-muted)]',
         'border border-[var(--border)] hover:border-[var(--border-hover)]',
         'focus:border-[var(--border-strong)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]',
-        'text-[var(--text-sm)] leading-relaxed transition-[border-color,box-shadow] duration-150',
+        'text-sm leading-relaxed transition-[border-color,box-shadow] duration-150',
         className,
       )}
       {...props}

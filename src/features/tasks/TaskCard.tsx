@@ -205,7 +205,7 @@ export function TaskCard({
           ? { duration: 0.08 }
           : { type: 'spring', stiffness: 320, damping: 28 },
         duration: reducedMotion ? 0.08 : 0.28,
-        delay: reducedMotion ? 0 : Math.min(index, 10) * 0.03,
+        delay: reducedMotion ? 0 : Math.min(index, 6) * 0.03,
         ease: [0.22, 1, 0.36, 1],
       }}
       className="relative rounded-[var(--radius-lg)] overflow-hidden"
@@ -217,7 +217,7 @@ export function TaskCard({
           className="absolute inset-0 flex items-center justify-between rounded-[var(--radius-lg)] overflow-hidden pointer-events-none"
         >
           {/* Left side (revealed when dragging right -> Complete) */}
-          <div className="h-full flex items-center pl-4 pr-6 bg-[var(--success-bg)] text-[var(--success-fg)] gap-1.5 text-[var(--text-xs)] font-semibold">
+          <div className="h-full flex items-center pl-4 pr-6 bg-[var(--success-bg)] text-[var(--success-fg)] gap-1.5 text-xs font-semibold">
             <Icon icon={Check} size={16} />
             <span>{isDone ? 'Reopen' : 'Done'}</span>
           </div>
@@ -232,7 +232,7 @@ export function TaskCard({
                 setSwipeOpen(false);
                 onNotify?.(`Snoozed "${task.title}" for 10 min`);
               }}
-              className="h-9 px-2.5 rounded-[var(--radius-sm)] bg-[var(--heat-next-bg)] text-[var(--heat-next-fg)] border border-[var(--border)] text-[var(--text-xs)] font-medium inline-flex items-center gap-1 cursor-pointer"
+              className="h-9 px-2.5 rounded-[var(--radius-sm)] bg-[var(--heat-next-bg)] text-[var(--heat-next-fg)] border border-[var(--border)] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
             >
               <Icon icon={Clock} size={16} />
               <span>10m</span>
@@ -303,7 +303,7 @@ export function TaskCard({
               handleComplete();
             }}
             className={cn(
-              'relative mt-0.5 w-8 h-8 -ml-1 rounded-full flex items-center justify-center shrink-0 cursor-pointer',
+              'relative -ml-2 -mt-1 w-11 h-11 sm:w-9 sm:h-9 sm:-ml-1 sm:mt-0 rounded-full flex items-center justify-center shrink-0 cursor-pointer',
               'transition-colors duration-150',
               isDone
                 ? 'text-[var(--success-fg)]'
@@ -359,6 +359,11 @@ export function TaskCard({
                 type="text"
                 value={task.title}
                 autoFocus
+                onFocus={(e) => {
+                  const el = e.currentTarget;
+                  el.setSelectionRange(0, 0);
+                  el.scrollLeft = 0;
+                }}
                 aria-label="Task title"
                 onChange={(e) => updateTask(task.id, { title: e.target.value })}
                 onKeyDown={(e) => {
@@ -367,12 +372,12 @@ export function TaskCard({
                     onExpand(null);
                   }
                 }}
-                className="w-full bg-transparent text-[var(--text-sm)] font-medium text-[var(--fg)] leading-snug focus:outline-none border-b border-[var(--border)] focus:border-[var(--border-strong)] pb-0.5"
+                className="w-full bg-transparent text-sm font-medium text-[var(--fg)] leading-snug focus:outline-none border-b border-[var(--border)] focus:border-[var(--border-strong)] pb-0.5"
               />
             ) : (
               <p
                 className={cn(
-                  'text-[var(--text-sm)] font-medium leading-snug break-words',
+                  'text-sm font-medium leading-snug break-words [overflow-wrap:anywhere]',
                   isDone && 'line-through text-[var(--fg-muted)]',
                 )}
               >
@@ -382,7 +387,7 @@ export function TaskCard({
 
             {/* Compact metadata row */}
             {!expanded && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--text-xs)] text-[var(--fg-muted)]">
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--fg-muted)]">
                 {dueText && (
                   <span
                     className="inline-flex items-center gap-1 font-medium"
@@ -475,7 +480,7 @@ export function TaskCard({
                   width={216}
                   ariaLabel={`Task options for ${task.title}`}
                 >
-                  <div className="p-1.5 space-y-1 text-[var(--text-sm)]">
+                  <div className="p-1.5 space-y-1 text-sm">
                     <button
                       type="button"
                       onClick={() => {
@@ -528,7 +533,7 @@ export function TaskCard({
                               setMenuOpen(false);
                             }}
                             className={cn(
-                              'py-1.5 rounded-[var(--radius-sm)] text-[var(--text-xs)] font-medium cursor-pointer flex items-center justify-center gap-1 border',
+                              'py-1.5 rounded-[var(--radius-sm)] text-xs font-medium cursor-pointer flex items-center justify-center gap-1 border',
                               task.priority === p.id
                                 ? 'bg-[var(--surface-2)] border-[var(--border-strong)] text-[var(--fg)]'
                                 : 'border-transparent text-[var(--fg-secondary)] hover:bg-[var(--surface-2)]',
@@ -578,10 +583,14 @@ export function TaskCard({
               <div className="px-4 pb-4 pt-1 space-y-3.5 border-t border-[var(--border-subtle)]">
                 {/* Notes */}
                 <div className="space-y-1">
-                  <label className="text-[var(--text-xs)] text-[var(--fg-muted)] font-medium block">
+                  <label
+                    htmlFor={`notes-${task.id}`}
+                    className="text-xs text-[var(--fg-muted)] font-medium block"
+                  >
                     Notes
                   </label>
                   <Textarea
+                    id={`notes-${task.id}`}
                     rows={2}
                     value={task.notes}
                     onChange={(e) => updateTask(task.id, { notes: e.target.value })}
@@ -591,7 +600,7 @@ export function TaskCard({
 
                 {/* Priority Segmented Control */}
                 <div className="space-y-1">
-                  <span className="text-[var(--text-xs)] text-[var(--fg-muted)] font-medium block">
+                  <span className="text-xs text-[var(--fg-muted)] font-medium block">
                     Heat / Priority
                   </span>
                   <div
@@ -609,7 +618,7 @@ export function TaskCard({
                           aria-checked={active}
                           onClick={() => updateTask(task.id, { priority: p.id })}
                           className={cn(
-                            'min-h-[36px] rounded-[var(--radius-sm)] text-[var(--text-xs)] font-medium cursor-pointer flex items-center justify-center gap-1.5 transition-all',
+                            'min-h-[36px] rounded-[var(--radius-sm)] text-xs font-medium cursor-pointer flex items-center justify-center gap-1.5 transition-all',
                             active
                               ? 'bg-[var(--surface)] text-[var(--fg)] shadow-[var(--shadow-card)] border border-[var(--border)]'
                               : 'text-[var(--fg-secondary)] hover:text-[var(--fg)] border border-transparent',
@@ -629,10 +638,14 @@ export function TaskCard({
                 {/* Due date/time + Reminder offset */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[var(--text-xs)] text-[var(--fg-muted)] font-medium block">
+                    <label
+                      htmlFor={`due-${task.id}`}
+                      className="text-xs text-[var(--fg-muted)] font-medium block"
+                    >
                       Due date & time
                     </label>
                     <Input
+                      id={`due-${task.id}`}
                       type="datetime-local"
                       value={toDatetimeLocalValue(task.dueAt)}
                       onChange={(e) => {
@@ -683,10 +696,14 @@ export function TaskCard({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[var(--text-xs)] text-[var(--fg-muted)] font-medium block">
+                    <label
+                      htmlFor={`rem-${task.id}`}
+                      className="text-xs text-[var(--fg-muted)] font-medium block"
+                    >
                       Reminder
                     </label>
                     <select
+                      id={`rem-${task.id}`}
                       aria-label="Reminder offset"
                       value={task.reminderOffsetMin === null ? '' : String(task.reminderOffsetMin)}
                       onChange={(e) => {
@@ -695,7 +712,7 @@ export function TaskCard({
                           reminderOffsetMin: val === '' ? null : Number(val),
                         });
                       }}
-                      className="w-full min-h-[42px] sm:min-h-[38px] px-3 rounded-[var(--radius-md)] bg-[var(--surface)] text-[var(--fg)] border border-[var(--border)] hover:border-[var(--border-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] text-[var(--text-sm)]"
+                      className="w-full min-h-[42px] sm:min-h-[38px] px-3 rounded-[var(--radius-md)] bg-[var(--surface)] text-[var(--fg)] border border-[var(--border)] hover:border-[var(--border-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] text-sm"
                     >
                       {REMINDER_OFFSETS.map((opt) => (
                         <option
@@ -711,10 +728,14 @@ export function TaskCard({
 
                 {/* Tag */}
                 <div className="space-y-1">
-                  <label className="text-[var(--text-xs)] text-[var(--fg-muted)] font-medium block">
+                  <label
+                    htmlFor={`tag-${task.id}`}
+                    className="text-xs text-[var(--fg-muted)] font-medium block"
+                  >
                     Tag
                   </label>
                   <Input
+                    id={`tag-${task.id}`}
                     value={task.tag ?? ''}
                     onChange={(e) =>
                       updateTask(task.id, {

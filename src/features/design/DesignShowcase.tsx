@@ -96,7 +96,7 @@ export function DesignShowcase({
             >
               Back to Kairos
             </Button>
-            <span className="text-[var(--text-xs)] font-medium uppercase tracking-[0.16em] text-[var(--fg-muted)]">
+            <span className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--fg-muted)]">
               Design System · /design
             </span>
           </div>
@@ -119,7 +119,7 @@ export function DesignShowcase({
       <main className="mx-auto max-w-5xl px-4 sm:px-6 pt-10 space-y-12">
         {/* Typography */}
         <section className="space-y-4">
-          <h2 className="text-[var(--text-xs)] uppercase tracking-[0.18em] text-[var(--fg-muted)]">
+          <h2 className="text-xs uppercase tracking-[0.18em] text-[var(--fg-muted)]">
             01 · Typography & Italic Serif Accent
           </h2>
           <Card className="p-6 space-y-5">
@@ -144,7 +144,7 @@ export function DesignShowcase({
                 ['44px', '--text-display'],
               ].map(([label, token]) => (
                 <div key={token} className="space-y-1">
-                  <span className="text-[var(--text-xs)] text-[var(--fg-muted)] block">
+                  <span className="text-xs text-[var(--fg-muted)] block">
                     {label}
                   </span>
                   <span
@@ -161,7 +161,7 @@ export function DesignShowcase({
 
         {/* OKLCH Neutrals & Heat */}
         <section className="space-y-4">
-          <h2 className="text-[var(--text-xs)] uppercase tracking-[0.18em] text-[var(--fg-muted)]">
+          <h2 className="text-xs uppercase tracking-[0.18em] text-[var(--fg-muted)]">
             02 · OKLCH Warm Neutrals, Heat Spectrum & Gradients
           </h2>
           <Card className="p-6 space-y-6">
@@ -211,13 +211,13 @@ export function DesignShowcase({
                       style={{ background: `var(${h.accent})` }}
                     />
                     <span
-                      className="text-[var(--text-sm)] font-semibold"
+                      className="text-sm font-semibold"
                       style={{ color: `var(${h.fg})` }}
                     >
                       {h.name}
                     </span>
                   </div>
-                  <p className="text-[var(--text-xs)] text-[var(--fg-secondary)]">
+                  <p className="text-xs text-[var(--fg-secondary)]">
                     Interpolated via <code>linear-gradient(in oklch, …)</code> with WCAG AA text contrast.
                   </p>
                 </div>
@@ -228,7 +228,7 @@ export function DesignShowcase({
 
         {/* Controls & Motion Primitives */}
         <section className="space-y-4">
-          <h2 className="text-[var(--text-xs)] uppercase tracking-[0.18em] text-[var(--fg-muted)]">
+          <h2 className="text-xs uppercase tracking-[0.18em] text-[var(--fg-muted)]">
             03 · Primitives, SwapIcon, Hold-to-Confirm & Origin-Aware Popover
           </h2>
           <div className="grid md:grid-cols-2 gap-4">
@@ -272,7 +272,7 @@ export function DesignShowcase({
             </Card>
 
             <Card className="p-6 space-y-5">
-              <p className="text-[var(--text-xs)] text-[var(--fg-muted)]">
+              <p className="text-xs text-[var(--fg-muted)]">
                 Blurred Icon Swaps (&lt;SwapIcon /&gt;) — matched 1.75px stroke weight:
               </p>
               <div className="flex flex-wrap items-center gap-3">
@@ -326,7 +326,7 @@ export function DesignShowcase({
                         key={i}
                         type="button"
                         onClick={() => setPopOpen(false)}
-                        className="w-full text-left px-3 py-2 rounded-[var(--radius-sm)] text-[var(--text-sm)] hover:bg-[var(--surface-2)] cursor-pointer"
+                        className="w-full text-left px-3 py-2 rounded-[var(--radius-sm)] text-sm hover:bg-[var(--surface-2)] cursor-pointer"
                       >
                         Menu action {i + 1} (masked scroll edge)
                       </button>

@@ -64,7 +64,7 @@ export function ProgressButton({
             />
           )}
           <div
-            className="w-full min-h-[54px] px-5 rounded-[var(--radius-pill)] flex items-center justify-center gap-2 text-[var(--text-base)] font-semibold text-white shadow-[var(--shadow-card)]"
+            className="w-full min-h-[54px] px-5 rounded-[var(--radius-pill)] flex items-center justify-center gap-2 text-base font-semibold text-white shadow-[var(--shadow-card)]"
             style={{ background: 'var(--grad-progress)' }}
           >
             <Icon icon={Check} size={20} />
@@ -150,7 +150,7 @@ export function ProgressButton({
         />
       )}
 
-      <span className="relative z-10 inline-flex items-center gap-2.5 text-[var(--text-base)] font-semibold">
+      <span className="relative z-10 inline-flex items-center gap-2.5 text-base font-semibold">
         <SwapIcon
           activeKey={isRunning ? 'pause' : 'play'}
           icon={isRunning ? Pause : Play}
@@ -169,7 +169,7 @@ export function ProgressButton({
         </AnimatePresence>
       </span>
 
-      <span className="relative z-10 tabular-nums text-[var(--text-lg)] font-semibold tracking-tight">
+      <span className="relative z-10 tabular-nums text-lg font-semibold tracking-tight">
         {formatClock(isIdle ? durationSec : remainingSec)}
       </span>
     </motion.button>

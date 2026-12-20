@@ -140,7 +140,7 @@ export function FocusStage({ task, onCompleteTask }: FocusStageProps) {
             <div className="p-6 sm:p-7 space-y-6">
               {/* Stage header */}
               <div className="flex items-start justify-between gap-3">
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[var(--text-xs)] font-semibold border border-[var(--border)]" style={{ background: heat.bgVar, color: heat.fgVar }}>
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold border border-[var(--border)]" style={{ background: heat.bgVar, color: heat.fgVar }}>
                   <span
                     className="w-2 h-2 rounded-full"
                     style={{ background: heat.accentVar }}
@@ -170,13 +170,13 @@ export function FocusStage({ task, onCompleteTask }: FocusStageProps) {
                 </h2>
 
                 {task.notes && (
-                  <p className="text-[var(--text-sm)] text-[var(--fg-secondary)] leading-relaxed">
+                  <p className="text-sm text-[var(--fg-secondary)] leading-relaxed">
                     {task.notes}
                   </p>
                 )}
 
                 {(dueText || task.tag) && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1 text-[var(--text-xs)] text-[var(--fg-muted)]">
+                  <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-[var(--fg-muted)]">
                     {dueText && (
                       <span className="inline-flex items-center gap-1">
                         <Icon icon={CalendarClock} size={16} />
@@ -196,7 +196,7 @@ export function FocusStage({ task, onCompleteTask }: FocusStageProps) {
               {/* Duration presets (adjustable when idle) */}
               {status === 'idle' && (
                 <div className="space-y-1.5">
-                  <span className="text-[var(--text-xs)] text-[var(--fg-muted)] font-medium block">
+                  <span className="text-xs text-[var(--fg-muted)] font-medium block">
                     Session length
                   </span>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -209,7 +209,7 @@ export function FocusStage({ task, onCompleteTask }: FocusStageProps) {
                           aria-pressed={selected}
                           onClick={() => setDurationMinutes(mins)}
                           className={cn(
-                            'min-h-[38px] rounded-[var(--radius-md)] text-[var(--text-sm)] font-medium tabular-nums cursor-pointer border transition-all',
+                            'min-h-[38px] rounded-[var(--radius-md)] text-sm font-medium tabular-nums cursor-pointer border transition-all',
                             selected
                               ? 'bg-[var(--surface-2)] text-[var(--fg)] border-[var(--border-strong)] shadow-[var(--shadow-card)]'
                               : 'bg-transparent text-[var(--fg-secondary)] border-[var(--border)] hover:border-[var(--border-hover)] hover:text-[var(--fg)]',

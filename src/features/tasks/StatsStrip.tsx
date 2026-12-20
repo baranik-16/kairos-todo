@@ -36,19 +36,24 @@ export function StatsStrip({ stats }: StatsStripProps) {
       {items.map((item) => (
         <div
           key={item.label}
-          className="rounded-[var(--radius-md)] px-3 py-2.5 bg-[var(--surface)] border border-[var(--border)] shadow-[var(--shadow-card)] flex items-center gap-2.5 min-w-0"
+          className="rounded-[var(--radius-md)] px-2.5 sm:px-3 py-2.5 bg-[var(--surface)] border border-[var(--border)] shadow-[var(--shadow-card)] flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 min-w-0"
         >
-          <span
-            className="shrink-0"
-            style={{ color: item.accent }}
-          >
-            <Icon icon={item.icon} size={16} />
-          </span>
-          <div className="min-w-0">
-            <p className="tabular-nums text-[var(--text-base)] font-semibold leading-tight text-[var(--fg)]">
+          <div className="flex items-center gap-1.5 sm:contents">
+            <span
+              className="shrink-0"
+              style={{ color: item.accent }}
+            >
+              <Icon icon={item.icon} size={16} />
+            </span>
+            <p className="sm:hidden tabular-nums text-base font-semibold leading-tight text-[var(--fg)]">
               {item.value}
             </p>
-            <p className="text-[var(--text-xs)] text-[var(--fg-muted)] truncate">
+          </div>
+          <div className="min-w-0">
+            <p className="hidden sm:block tabular-nums text-base font-semibold leading-tight text-[var(--fg)]">
+              {item.value}
+            </p>
+            <p className="text-[11px] sm:text-xs text-[var(--fg-muted)] leading-tight whitespace-nowrap">
               {item.label}
             </p>
           </div>

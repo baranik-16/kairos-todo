@@ -103,14 +103,14 @@ export function EmptyState({
       </motion.div>
 
       <div className="space-y-1.5 max-w-md">
-        <h2 className="text-[var(--text-lg)] font-semibold tracking-tight text-[var(--fg)]">
+        <h2 className="text-lg font-semibold tracking-tight text-[var(--fg)]">
           <DecodeText
             text={copy.title}
             triggerKey={`${activeTab}-${hasFilters}`}
             durationMs={680}
           />
         </h2>
-        <p className="text-[var(--text-sm)] text-[var(--fg-secondary)] leading-relaxed">
+        <p className="text-sm text-[var(--fg-secondary)] leading-relaxed">
           {copy.subtitle}
         </p>
       </div>

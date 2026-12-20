@@ -66,7 +66,7 @@ export function OverdueBanner({
             <span className="w-8 h-8 rounded-full bg-[var(--heat-now-bg)] text-[var(--heat-now-fg)] flex items-center justify-center shrink-0">
               <Icon icon={Flame} size={16} />
             </span>
-            <p className="text-[var(--text-sm)] text-[var(--fg)] leading-snug">
+            <p className="text-sm text-[var(--fg)] leading-snug">
               <strong className="font-semibold tabular-nums">{overdueCount}</strong>{' '}
               {overdueCount === 1
                 ? 'thing slipped past — want to reschedule?'

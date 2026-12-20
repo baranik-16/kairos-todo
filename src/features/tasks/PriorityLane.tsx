@@ -97,7 +97,7 @@ export function PriorityLane({
           />
           <div className="min-w-0">
             <h2
-              className="text-[var(--text-sm)] font-semibold leading-tight"
+              className="text-sm font-semibold leading-tight"
               style={{ color: cfg.fgVar }}
             >
               {titleNode ?? cfg.title}
@@ -108,7 +108,7 @@ export function PriorityLane({
           </div>
         </div>
 
-        <span className="tabular-nums text-[var(--text-xs)] font-semibold px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--fg-secondary)]">
+        <span className="tabular-nums text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--fg-secondary)]">
           {tasks.length}
         </span>
       </header>
@@ -127,7 +127,7 @@ export function PriorityLane({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="py-8 text-center text-[var(--text-xs)] text-[var(--fg-muted)]"
+                className="py-8 text-center text-xs text-[var(--fg-muted)]"
               >
                 Nothing in {cfg.title}
               </motion.p>

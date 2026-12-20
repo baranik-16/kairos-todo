@@ -23,9 +23,9 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'min-h-[36px] sm:min-h-[36px] px-3 text-[var(--text-xs)] gap-1.5 rounded-[var(--radius-sm)]',
-  md: 'min-h-[44px] sm:min-h-[38px] px-4 text-[var(--text-sm)] gap-2 rounded-[var(--radius-md)]',
-  lg: 'min-h-[48px] px-5 text-[var(--text-base)] gap-2 rounded-[var(--radius-lg)]',
+  sm: 'min-h-[36px] sm:min-h-[36px] px-3 text-xs gap-1.5 rounded-[var(--radius-sm)]',
+  md: 'min-h-[44px] sm:min-h-[38px] px-4 text-sm gap-2 rounded-[var(--radius-md)]',
+  lg: 'min-h-[48px] px-5 text-base gap-2 rounded-[var(--radius-lg)]',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(

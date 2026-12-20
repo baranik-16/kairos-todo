@@ -312,20 +312,35 @@ export function App() {
 
   return (
     <LayoutGroup>
-      <div className="min-h-dvh bg-[var(--bg)] text-[var(--fg)] pb-28 sm:pb-16">
-        {/* Background workspace — dims to 25% & blurs to 8px when Focus Stage is active */}
-        <motion.div
+      <div className="min-h-dvh bg-[var(--bg)] text-[var(--fg)] pb-32 sm:pb-16">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-[var(--radius-md)] focus:bg-[var(--fg)] focus:text-[var(--fg-inverse)]"
+        >
+          Skip to tasks
+        </a>
+        {/* Background workspace — dims to 25% & blurs to 8px when Focus Stage is active.
+            Important: avoid applying transform/filter when unstaged so mobile QuickAddBar
+            remains cleanly fixed to the viewport rather than trapped in a containing block. */}
+        <div
           aria-hidden={isStaged}
-          animate={
+          style={
             isStaged
               ? {
                   opacity: 0.25,
-                  filter: reducedMotion ? 'blur(0px)' : 'blur(8px)',
-                  scale: reducedMotion ? 1 : 0.99,
+                  filter: reducedMotion ? 'none' : 'blur(8px)',
+                  transform: reducedMotion ? 'none' : 'scale(0.99)',
+                  transition: reducedMotion
+                    ? 'opacity 100ms ease'
+                    : 'opacity 300ms cubic-bezier(0.22, 1, 0.36, 1), filter 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1)',
                 }
-              : { opacity: 1, filter: 'blur(0px)', scale: 1 }
+              : {
+                  opacity: 1,
+                  transition: reducedMotion
+                    ? 'opacity 100ms ease'
+                    : 'opacity 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                }
           }
-          transition={{ duration: reducedMotion ? 0.1 : 0.3, ease: [0.22, 1, 0.36, 1] }}
           className={cn(isStaged && 'pointer-events-none select-none')}
         >
           <TopBar
@@ -356,60 +371,62 @@ export function App() {
             onNotify={pushNotice}
           />
 
-          <motion.main
-            style={{ y: pageElasticY }}
+          <main
+            id="main-content"
             className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-7 sm:pt-10 space-y-6 isolate"
           >
             {/* Dynamic OKLCH Thermal Glow reacting to active "Now" load */}
             <AmbientHeatGlow activeNowCount={stats.activeNowCount} />
 
             {/* Hero Headline (with DecodeText timed so italic *attention* lands last) & Stats */}
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-5 items-end">
-              <div className="space-y-1.5">
-                <p className="text-[var(--text-sm)] text-[var(--fg-secondary)]">
-                  {greetingSubtext}
-                </p>
-                <h1
-                  className="font-semibold leading-[1.06] text-[var(--fg)]"
-                  style={{
-                    fontSize: 'clamp(1.9rem, 4.6vw, var(--text-display))',
-                    letterSpacing: 'var(--tracking-tight)',
-                  }}
-                >
-                  <DecodeText text="What deserves your" durationMs={520} />{' '}
-                  <em className="font-headline-italic text-[1.12em]">
-                    <DecodeText
-                      text="attention"
-                      delayMs={320}
-                      durationMs={560}
-                    />
-                  </em>{' '}
-                  <DecodeText text="today?" delayMs={160} durationMs={460} />
-                </h1>
+            <motion.div style={{ y: pageElasticY }} className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-5 items-end">
+                <div className="space-y-1.5">
+                  <p className="text-sm text-[var(--fg-secondary)]">
+                    {greetingSubtext}
+                  </p>
+                  <h1
+                    className="font-semibold leading-[1.06] text-[var(--fg)]"
+                    style={{
+                      fontSize: 'clamp(1.9rem, 4.6vw, var(--text-display))',
+                      letterSpacing: 'var(--tracking-tight)',
+                    }}
+                  >
+                    <DecodeText text="What deserves your" durationMs={520} />{' '}
+                    <em className="font-headline-italic text-[1.12em]">
+                      <DecodeText
+                        text="attention"
+                        delayMs={320}
+                        durationMs={560}
+                      />
+                    </em>{' '}
+                    <DecodeText text="today?" delayMs={160} durationMs={460} />
+                  </h1>
+                </div>
+
+                <div className="lg:min-w-[340px]">
+                  <StatsStrip stats={stats} />
+                </div>
               </div>
 
-              <div className="lg:min-w-[340px]">
-                <StatsStrip stats={stats} />
-              </div>
-            </div>
+              {/* Calm Overdue Reschedule Banner */}
+              <OverdueBanner
+                overdueCount={stats.overdue}
+                dismissed={overdueDismissed}
+                onReschedule={() => {
+                  const moved = rescheduleOverdueToToday();
+                  setNow(new Date());
+                  if (moved > 0) {
+                    pushNotice(
+                      `Moved ${moved} overdue ${moved === 1 ? 'task' : 'tasks'} to today`,
+                    );
+                  }
+                }}
+                onDismiss={() => setOverdueDismissed(true)}
+              />
+            </motion.div>
 
-            {/* Calm Overdue Reschedule Banner */}
-            <OverdueBanner
-              overdueCount={stats.overdue}
-              dismissed={overdueDismissed}
-              onReschedule={() => {
-                const moved = rescheduleOverdueToToday();
-                setNow(new Date());
-                if (moved > 0) {
-                  pushNotice(
-                    `Moved ${moved} overdue ${moved === 1 ? 'task' : 'tasks'} to today`,
-                  );
-                }
-              }}
-              onDismiss={() => setOverdueDismissed(true)}
-            />
-
-            {/* Quick Add Bar (top-centre on desktop, fixed thumb-reach on mobile) */}
+            {/* Quick Add Bar (top-centre on desktop, fixed viewport bottom on mobile) */}
             <div className="sm:max-w-2xl sm:mx-auto">
               <QuickAddBar
                 ref={quickAddRef}
@@ -417,107 +434,109 @@ export function App() {
               />
             </div>
 
-            {/* Filter Pills & Tags */}
-            <FilterBar
-              activeTab={activeTab}
-              onSelectTab={handleSelectTab}
-              counts={tabCounts}
-              tags={availableTags}
-              activeTag={activeTag}
-              onSelectTag={handleSelectTag}
-            />
+            <motion.div style={{ y: pageElasticY }} className="space-y-6">
+              {/* Filter Pills & Tags */}
+              <FilterBar
+                activeTab={activeTab}
+                onSelectTab={handleSelectTab}
+                counts={tabCounts}
+                tags={availableTags}
+                activeTag={activeTag}
+                onSelectTag={handleSelectTag}
+              />
 
-            {/* Three Thermal Lanes OR Warm Masked Empty State */}
-            <AnimatePresence mode="wait">
-              {isFiltering ? (
-                <SkeletonLanes key="skeleton" />
-              ) : filteredTasks.length === 0 ? (
-                <EmptyState
-                  key={`empty-${laneDecodeKey}`}
-                  activeTab={activeTab}
-                  hasFilters={hasFilters}
-                  onAddTask={() => quickAddRef.current?.focus()}
-                  onClearFilters={() => {
-                    setActiveTag(null);
-                    setSearchQuery('');
-                  }}
-                />
-              ) : (
-                <motion.div
-                  key={laneDecodeKey}
-                  initial={
-                    reducedMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, filter: 'blur(5px)' }
-                  }
-                  animate={
-                    reducedMotion
-                      ? { opacity: 1 }
-                      : { opacity: 1, filter: 'blur(0px)' }
-                  }
-                  exit={
-                    reducedMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, filter: 'blur(4px)' }
-                  }
-                  transition={{ duration: reducedMotion ? 0.08 : 0.18 }}
-                  className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start"
-                >
-                  <PriorityLane
-                    priority="now"
-                    titleNode={
-                      <DecodeText
-                        text="Now"
-                        triggerKey={laneDecodeKey}
-                        durationMs={520}
-                      />
-                    }
-                    tasks={lanes.now}
-                    expandedTaskId={expandedTaskId}
-                    onExpandTask={setExpandedTaskId}
-                    onFocusTask={handleFocusTask}
-                    onNotify={pushNotice}
-                    now={now}
+              {/* Three Thermal Lanes OR Warm Masked Empty State */}
+              <AnimatePresence mode="wait">
+                {isFiltering ? (
+                  <SkeletonLanes key="skeleton" />
+                ) : filteredTasks.length === 0 ? (
+                  <EmptyState
+                    key={`empty-${laneDecodeKey}`}
+                    activeTab={activeTab}
+                    hasFilters={hasFilters}
+                    onAddTask={() => quickAddRef.current?.focus()}
+                    onClearFilters={() => {
+                      setActiveTag(null);
+                      setSearchQuery('');
+                    }}
                   />
-                  <PriorityLane
-                    priority="next"
-                    titleNode={
-                      <DecodeText
-                        text="Next"
-                        triggerKey={laneDecodeKey}
-                        delayMs={80}
-                        durationMs={520}
-                      />
+                ) : (
+                  <motion.div
+                    key={laneDecodeKey}
+                    initial={
+                      reducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, filter: 'blur(5px)' }
                     }
-                    tasks={lanes.next}
-                    expandedTaskId={expandedTaskId}
-                    onExpandTask={setExpandedTaskId}
-                    onFocusTask={handleFocusTask}
-                    onNotify={pushNotice}
-                    now={now}
-                  />
-                  <PriorityLane
-                    priority="later"
-                    titleNode={
-                      <DecodeText
-                        text="Later"
-                        triggerKey={laneDecodeKey}
-                        delayMs={160}
-                        durationMs={520}
-                      />
+                    animate={
+                      reducedMotion
+                        ? { opacity: 1 }
+                        : { opacity: 1, filter: 'blur(0px)' }
                     }
-                    tasks={lanes.later}
-                    expandedTaskId={expandedTaskId}
-                    onExpandTask={setExpandedTaskId}
-                    onFocusTask={handleFocusTask}
-                    onNotify={pushNotice}
-                    now={now}
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.main>
-        </motion.div>
+                    exit={
+                      reducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, filter: 'blur(4px)' }
+                    }
+                    transition={{ duration: reducedMotion ? 0.08 : 0.18 }}
+                    className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start"
+                  >
+                    <PriorityLane
+                      priority="now"
+                      titleNode={
+                        <DecodeText
+                          text="Now"
+                          triggerKey={laneDecodeKey}
+                          durationMs={520}
+                        />
+                      }
+                      tasks={lanes.now}
+                      expandedTaskId={expandedTaskId}
+                      onExpandTask={setExpandedTaskId}
+                      onFocusTask={handleFocusTask}
+                      onNotify={pushNotice}
+                      now={now}
+                    />
+                    <PriorityLane
+                      priority="next"
+                      titleNode={
+                        <DecodeText
+                          text="Next"
+                          triggerKey={laneDecodeKey}
+                          delayMs={80}
+                          durationMs={520}
+                        />
+                      }
+                      tasks={lanes.next}
+                      expandedTaskId={expandedTaskId}
+                      onExpandTask={setExpandedTaskId}
+                      onFocusTask={handleFocusTask}
+                      onNotify={pushNotice}
+                      now={now}
+                    />
+                    <PriorityLane
+                      priority="later"
+                      titleNode={
+                        <DecodeText
+                          text="Later"
+                          triggerKey={laneDecodeKey}
+                          delayMs={160}
+                          durationMs={520}
+                        />
+                      }
+                      tasks={lanes.later}
+                      expandedTaskId={expandedTaskId}
+                      onExpandTask={setExpandedTaskId}
+                      onFocusTask={handleFocusTask}
+                      onNotify={pushNotice}
+                      now={now}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          </main>
+        </div>
 
         {/* Stage the Focus Overlay */}
         <FocusStage

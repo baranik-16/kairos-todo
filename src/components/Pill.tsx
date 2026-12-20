@@ -28,7 +28,7 @@ export function Pill({
       aria-pressed={active}
       className={cn(
         'relative inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3.5 rounded-[var(--radius-pill)]',
-        'text-[var(--text-sm)] font-medium select-none cursor-pointer whitespace-nowrap',
+        'text-sm font-medium select-none cursor-pointer whitespace-nowrap',
         'border transition-[color,border-color,transform] duration-150 active:scale-[0.97]',
         active
           ? 'text-[var(--fg-inverse)] border-transparent'
@@ -61,7 +61,7 @@ export function Pill({
         {typeof count === 'number' && (
           <span
             className={cn(
-              'tabular-nums text-[var(--text-xs)] px-1.5 py-0.5 rounded-full leading-none',
+              'tabular-nums text-xs px-1.5 py-0.5 rounded-full leading-none',
               active
                 ? 'bg-[oklch(from_var(--fg-inverse)_l_c_h/0.16)] text-[var(--fg-inverse)]'
                 : 'bg-[var(--surface-2)] text-[var(--fg-muted)]',

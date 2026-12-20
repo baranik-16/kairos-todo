@@ -134,7 +134,7 @@ export const QuickAddBar = forwardRef<QuickAddHandle, QuickAddBarProps>(
               }}
               placeholder='Add a task… try "Call mom tomorrow 6pm !now #family"'
               aria-label="Task title with optional natural language time, priority, and tag"
-              className="flex-1 min-w-0 bg-transparent text-[var(--text-base)] sm:text-[var(--text-sm)] text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:outline-none py-3"
+              className="flex-1 min-w-0 bg-transparent text-base sm:text-sm text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:outline-none py-3"
             />
 
             <button
@@ -143,7 +143,7 @@ export const QuickAddBar = forwardRef<QuickAddHandle, QuickAddBarProps>(
               aria-label="Add task"
               className={cn(
                 'inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 rounded-[var(--radius-md)]',
-                'text-[var(--text-sm)] font-medium shrink-0 cursor-pointer',
+                'text-sm font-medium shrink-0 cursor-pointer',
                 'transition-[transform,opacity,background-color] duration-150 active:scale-[0.97]',
                 hasValue
                   ? 'bg-[var(--fg)] text-[var(--fg-inverse)] hover:opacity-92 shadow-[var(--shadow-card)]'
@@ -182,7 +182,7 @@ export const QuickAddBar = forwardRef<QuickAddHandle, QuickAddBarProps>(
                           onClick={() => setManualPriority(p.id)}
                           aria-pressed={active}
                           className={cn(
-                            'inline-flex items-center gap-1.5 min-h-[30px] px-2.5 rounded-full text-[var(--text-xs)] font-medium cursor-pointer',
+                            'inline-flex items-center gap-1.5 min-h-[30px] px-2.5 rounded-full text-xs font-medium cursor-pointer',
                             'border transition-[background-color,border-color,color] duration-150',
                             active
                               ? 'bg-[var(--surface-2)] text-[var(--fg)] border-[var(--border-strong)]'
@@ -200,7 +200,7 @@ export const QuickAddBar = forwardRef<QuickAddHandle, QuickAddBarProps>(
                   </div>
 
                   {/* Live parsed NLP chips */}
-                  <div className="flex flex-wrap items-center gap-1.5 text-[var(--text-xs)]">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     {parsed.priority && (
                       <span
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[var(--border)]"

@@ -116,8 +116,8 @@ export function HoldButton({
         'border transition-[transform,border-color] duration-150',
         holding ? 'scale-[0.97]' : 'scale-100',
         size === 'sm'
-          ? 'min-h-[36px] px-3 text-[var(--text-xs)] rounded-[var(--radius-sm)]'
-          : 'min-h-[44px] sm:min-h-[38px] px-4 text-[var(--text-sm)] rounded-[var(--radius-md)]',
+          ? 'min-h-[36px] px-3 text-xs rounded-[var(--radius-sm)]'
+          : 'min-h-[44px] sm:min-h-[38px] px-4 text-sm rounded-[var(--radius-md)]',
         variant === 'danger'
           ? 'bg-[var(--danger-bg)] text-[var(--danger-fg)] border-[oklch(from_var(--danger)_l_c_h/0.26)] hover:border-[oklch(from_var(--danger)_l_c_h/0.44)]'
           : 'bg-[var(--surface-2)] text-[var(--fg)] border-[var(--border)] hover:border-[var(--border-hover)]',

@@ -135,7 +135,7 @@ export const TopBar = forwardRef<TopBarHandle, TopBarProps>(function TopBar(
               boxShadow: '0 0 12px var(--heat-now-glow)',
             }}
           />
-          <span className="font-semibold tracking-tight text-[var(--text-base)] text-[var(--fg)]">
+          <span className="font-semibold tracking-tight text-base text-[var(--fg)]">
             {brandNode ?? 'Kairos'}
           </span>
         </div>
@@ -159,7 +159,7 @@ export const TopBar = forwardRef<TopBarHandle, TopBarProps>(function TopBar(
               }}
               placeholder="Search tasks… (/)"
               aria-label="Search tasks"
-              className="w-full min-h-[38px] pl-9 pr-8 rounded-[var(--radius-pill)] bg-[var(--surface)] text-[var(--text-sm)] text-[var(--fg)] placeholder:text-[var(--fg-muted)] border border-[var(--border)] hover:border-[var(--border-hover)] focus:outline-none focus:border-[var(--border-strong)] focus:ring-2 focus:ring-[var(--ring)] transition-[border-color,box-shadow] duration-150"
+              className="w-full min-h-[38px] pl-9 pr-8 rounded-[var(--radius-pill)] bg-[var(--surface)] text-sm text-[var(--fg)] placeholder:text-[var(--fg-muted)] border border-[var(--border)] hover:border-[var(--border-hover)] focus:outline-none focus:border-[var(--border-strong)] focus:ring-2 focus:ring-[var(--ring)] transition-[border-color,box-shadow] duration-150"
             />
             {searchQuery && (
               <button
@@ -241,7 +241,7 @@ export const TopBar = forwardRef<TopBarHandle, TopBarProps>(function TopBar(
             masked
             ariaLabel="Application menu"
           >
-            <div className="p-2 space-y-1 text-[var(--text-sm)]">
+            <div className="p-2 space-y-1 text-sm">
               <button
                 type="button"
                 onClick={handleExport}
@@ -273,7 +273,7 @@ export const TopBar = forwardRef<TopBarHandle, TopBarProps>(function TopBar(
                   />
                   <span>Reminder chime</span>
                 </span>
-                <span className="text-[var(--text-xs)] text-[var(--fg-muted)]">
+                <span className="text-xs text-[var(--fg-muted)]">
                   {chimeEnabled ? 'On' : 'Off'}
                 </span>
               </button>

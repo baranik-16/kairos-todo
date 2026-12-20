@@ -74,11 +74,11 @@ export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="text-[var(--text-sm)] font-medium text-[var(--fg)] leading-snug">
+                <p className="text-sm font-medium text-[var(--fg)] leading-snug">
                   {toast.title}
                 </p>
                 {toast.description && (
-                  <p className="mt-0.5 text-[var(--text-xs)] text-[var(--fg-secondary)] leading-relaxed">
+                  <p className="mt-0.5 text-xs text-[var(--fg-secondary)] leading-relaxed">
                     {toast.description}
                   </p>
                 )}
@@ -90,7 +90,7 @@ export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
                         type="button"
                         onClick={action.onClick}
                         className={cn(
-                          'min-h-[34px] px-3 rounded-[var(--radius-sm)] text-[var(--text-xs)] font-medium cursor-pointer',
+                          'min-h-[34px] px-3 rounded-[var(--radius-sm)] text-xs font-medium cursor-pointer',
                           'transition-[transform,opacity,border-color] duration-150 active:scale-[0.97]',
                           action.variant === 'primary'
                             ? 'bg-[var(--fg)] text-[var(--fg-inverse)] hover:opacity-90'

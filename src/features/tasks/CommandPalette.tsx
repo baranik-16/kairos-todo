@@ -197,7 +197,7 @@ export function CommandPalette({
             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
             className="relative z-10 w-full max-w-lg rounded-[var(--radius-xl)] bg-[var(--surface-glass)] backdrop-blur-xl border border-[var(--border-strong)] shadow-[var(--shadow-floating)] overflow-hidden"
           >
-            <div className="flex items-center gap-2.5 px-4 h-13 border-b border-[var(--border)]">
+            <div className="flex items-center gap-2.5 px-4 min-h-[52px] border-b border-[var(--border)]">
               <Icon icon={Search} size={16} className="text-[var(--fg-muted)]" />
               <input
                 ref={inputRef}
@@ -224,7 +224,7 @@ export function CommandPalette({
                 }}
                 placeholder="Type a command or focus a task…"
                 aria-label="Search commands"
-                className="flex-1 bg-transparent text-[var(--text-sm)] text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:outline-none"
+                className="flex-1 bg-transparent text-sm text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:outline-none"
               />
               <kbd className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--surface-2)] text-[var(--fg-muted)] border border-[var(--border)]">
                 Esc
@@ -233,7 +233,7 @@ export function CommandPalette({
 
             <div className="max-h-[320px] overflow-y-auto masked-edges thin-scroll p-2 space-y-0.5">
               {items.length === 0 ? (
-                <p className="py-8 text-center text-[var(--text-xs)] text-[var(--fg-muted)]">
+                <p className="py-8 text-center text-xs text-[var(--fg-muted)]">
                   No matching commands
                 </p>
               ) : (
@@ -247,7 +247,7 @@ export function CommandPalette({
                       item.run();
                     }}
                     className={cn(
-                      'w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[var(--radius-md)] text-left text-[var(--text-sm)] cursor-pointer transition-colors',
+                      'w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[var(--radius-md)] text-left text-sm cursor-pointer transition-colors',
                       idx === activeIdx
                         ? 'bg-[var(--surface-2)] text-[var(--fg)]'
                         : 'text-[var(--fg-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]',
