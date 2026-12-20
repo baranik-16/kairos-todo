@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
-import { Bell, Sparkles } from 'lucide-react';
+import { Bell, Search, Sparkles, X } from 'lucide-react';
 import { DecodeText } from '@/components/DecodeText';
 import { Icon } from '@/components/Icon';
 import { ToastViewport, type ToastItem } from '@/components/Toast';
@@ -13,6 +13,8 @@ import {
   useReminderScheduler,
   type FiredReminder,
 } from '@/features/reminders/useReminderScheduler';
+import { SyncPopover } from '@/features/sync/SyncPopover';
+import { useCloudSync } from '@/features/sync/useCloudSync';
 import { AmbientHeatGlow } from '@/features/tasks/AmbientHeatGlow';
 import { CommandPalette } from '@/features/tasks/CommandPalette';
 import { EmptyState } from '@/features/tasks/EmptyState';
@@ -69,19 +71,23 @@ export function App() {
   const [now, setNow] = useState(() => new Date());
   const [paletteOpen, setPaletteOpen] = useState(false);
 
-  // Reminders UI state
+  // Reminders & Sync UI state
   const [remindersOpen, setRemindersOpen] = useState(false);
   const [remindersMuted, setRemindersMuted] = useState(false);
   const [overdueDismissed, setOverdueDismissed] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
 
   const quickAddRef = useRef<QuickAddHandle>(null);
   const topBarRef = useRef<TopBarHandle>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
+  const syncRef = useRef<HTMLButtonElement>(null);
   const skeletonTimerRef = useRef<number | null>(null);
 
+  const visibleTasks = useMemo(() => tasks.filter((t) => !t.deletedAt), [tasks]);
+
   const stagedTask = useMemo(
-    () => (focusTaskId ? tasks.find((t) => t.id === focusTaskId) ?? null : null),
-    [focusTaskId, tasks],
+    () => (focusTaskId ? visibleTasks.find((t) => t.id === focusTaskId) ?? null : null),
+    [focusTaskId, visibleTasks],
   );
 
   // Clean up if a persisted focus task was removed
@@ -168,6 +174,14 @@ export function App() {
       onReminderFire: handleReminderFire,
     });
 
+  const handlePairedFromLink = useCallback(() => {
+    pushNotice('Device paired! Syncing tasks across your devices…');
+  }, [pushNotice]);
+
+  const cloudSync = useCloudSync({
+    onPairedFromLink: handlePairedFromLink,
+  });
+
   // Tap Pill -> Skeleton -> Handoff (under 320ms, Doherty Threshold)
   const triggerFilterHandoff = useCallback(
     (next: () => void) => {
@@ -216,11 +230,11 @@ export function App() {
 
   const availableTags = useMemo(() => {
     const set = new Set<string>();
-    for (const t of tasks) {
+    for (const t of visibleTasks) {
       if (t.tag) set.add(t.tag);
     }
     return Array.from(set).sort();
-  }, [tasks]);
+  }, [visibleTasks]);
 
   const filteredTasks = useMemo(
     () => filterTasks(tasks, activeTab, activeTag, searchQuery, now),
@@ -312,7 +326,7 @@ export function App() {
 
   return (
     <LayoutGroup>
-      <div className="min-h-dvh bg-[var(--bg)] text-[var(--fg)] pb-32 sm:pb-16">
+      <div className="min-h-dvh bg-[var(--bg)] text-[var(--fg)] pb-32 sm:pb-16 overflow-x-clip">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-[var(--radius-md)] focus:bg-[var(--fg)] focus:text-[var(--fg-inverse)]"
@@ -355,8 +369,33 @@ export function App() {
             upcomingReminderCount={upcomingReminders.length}
             remindersMuted={remindersMuted}
             remindersOpen={remindersOpen}
-            onToggleReminders={() => setRemindersOpen((o) => !o)}
+            onToggleReminders={() => {
+              setSyncOpen(false);
+              setRemindersOpen((o) => !o);
+            }}
             remindersAnchorRef={bellRef}
+            syncStatus={cloudSync.status}
+            syncOpen={syncOpen}
+            onToggleSync={() => {
+              setRemindersOpen(false);
+              setSyncOpen((o) => !o);
+            }}
+            syncAnchorRef={syncRef}
+          />
+
+          <SyncPopover
+            open={syncOpen}
+            onClose={() => setSyncOpen(false)}
+            anchorRef={syncRef}
+            syncKey={cloudSync.syncKey}
+            status={cloudSync.status}
+            lastSyncedAt={cloudSync.lastSyncedAt}
+            errorMsg={cloudSync.errorMsg}
+            onCreateNewKey={cloudSync.createNewSyncKey}
+            onConnectKey={cloudSync.connectExistingKey}
+            onDisconnect={cloudSync.disconnect}
+            onSyncNow={cloudSync.syncNow}
+            onNotify={pushNotice}
           />
 
           <RemindersPopover
@@ -435,6 +474,31 @@ export function App() {
             </div>
 
             <motion.div style={{ y: pageElasticY }} className="space-y-6">
+              {/* Mobile search input (scrolls with page so header stays roomy on 360px screens) */}
+              <div className="sm:hidden relative flex items-center">
+                <span className="pointer-events-none absolute left-3.5 text-[var(--fg-muted)]">
+                  <Icon icon={Search} size={16} />
+                </span>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search tasks…"
+                  aria-label="Search tasks"
+                  className="w-full min-h-[42px] pl-10 pr-9 rounded-[var(--radius-pill)] bg-[var(--surface)] text-sm text-[var(--fg)] placeholder:text-[var(--fg-muted)] border border-[var(--border)] focus:outline-none focus:border-[var(--border-strong)] focus:ring-2 focus:ring-[var(--ring)]"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 p-1 rounded-full text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+                  >
+                    <Icon icon={X} size={16} />
+                  </button>
+                )}
+              </div>
+
               {/* Filter Pills & Tags */}
               <FilterBar
                 activeTab={activeTab}
@@ -548,7 +612,7 @@ export function App() {
         <CommandPalette
           open={paletteOpen}
           onClose={() => setPaletteOpen(false)}
-          tasks={tasks}
+          tasks={visibleTasks}
           theme={theme}
           chimeEnabled={chimeEnabled}
           onNewTask={() => quickAddRef.current?.focus()}

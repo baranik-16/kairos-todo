@@ -208,10 +208,13 @@ npm run build
 npm run preview
 ```
 
-### Deploy on Vercel (Free)
+### Deploy on Vercel (Free) & Enable Phone ↔ Laptop Cloud Sync
 
-[`vercel.json`](vercel.json) is pre-configured with SPA rewrites so `/design` and deep links work automatically:
+[`vercel.json`](vercel.json) is pre-configured to route `/api/sync` to the Vercel Serverless Function while serving the SPA on all other routes:
 
-1. Import `baranik-16/kairos-todo` in [Vercel](https://vercel.com).
-2. Keep the auto-detected **Vite** preset (`npm run build` → `dist`).
-3. Click **Deploy** — every future push to `main` redeploys automatically.
+1. Import `baranik-16/kairos-todo` in [Vercel](https://vercel.com) (auto-detects **Vite**, `npm run build` → `dist`).
+2. To enable automatic two-way sync across your phone and laptop browsers:
+   - Open your project in the **Vercel Dashboard → Storage → Create Database → Upstash Redis** (Free tier, \$0).
+   - Connect it to your project (Vercel automatically injects `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` or `KV_REST_API_*`).
+   - Trigger a **Redeploy** from the Deployments tab (or push a new commit).
+3. In Kairos, click the **Cloud** icon in the top bar → **Start syncing this device** → copy the **Pair link** and open it once on your phone. Tasks, deadlines, completions, and deletions now merge automatically across devices.

@@ -29,7 +29,7 @@ export function AmbientHeatGlow({ activeNowCount }: AmbientHeatGlowProps) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute -top-12 -left-10 -right-10 h-60 overflow-hidden -z-10"
+      className="pointer-events-none absolute -top-12 inset-x-0 h-60 overflow-hidden -z-10"
     >
       <motion.div
         animate={

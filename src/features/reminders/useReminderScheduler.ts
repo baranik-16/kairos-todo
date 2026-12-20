@@ -70,7 +70,7 @@ export function useReminderScheduler({
 
     const currentTasks = useTaskStore.getState().tasks;
     for (const task of currentTasks) {
-      if (task.status !== 'open') continue;
+      if (task.deletedAt || task.status !== 'open') continue;
       if (!task.dueAt || task.reminderOffsetMin === null) continue;
       if (task.remindedAt) continue;
 
@@ -126,7 +126,7 @@ export function useReminderScheduler({
     const list: UpcomingReminder[] = [];
 
     for (const task of tasks) {
-      if (task.status !== 'open' || !task.dueAt || task.reminderOffsetMin === null) {
+      if (task.deletedAt || task.status !== 'open' || !task.dueAt || task.reminderOffsetMin === null) {
         continue;
       }
       const due = new Date(task.dueAt);
@@ -143,7 +143,7 @@ export function useReminderScheduler({
   const hasArmedReminders = useMemo(
     () =>
       tasks.some(
-        (t) => t.status === 'open' && t.dueAt !== null && t.reminderOffsetMin !== null,
+        (t) => !t.deletedAt && t.status === 'open' && t.dueAt !== null && t.reminderOffsetMin !== null,
       ),
     [tasks],
   );

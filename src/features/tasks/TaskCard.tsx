@@ -6,7 +6,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { addDays, format, setHours, setMinutes } from 'date-fns';
+import { addDays, addHours, setHours, setMinutes } from 'date-fns';
 import { AnimatePresence, motion, type PanInfo } from 'motion/react';
 import {
   Bell,
@@ -35,6 +35,7 @@ import {
 } from '@/features/tasks/types';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { cn } from '@/lib/cn';
+import { combineDateTimeToIso, splitIsoToDateTime } from '@/lib/dateInputs';
 import { computeEffectiveHeat, formatDueSummary } from '@/lib/heat';
 import { useTaskStore } from '@/store/useTaskStore';
 
@@ -46,13 +47,6 @@ export interface TaskCardProps {
   onFocusTask: (task: Task) => void;
   onNotify?: (message: string) => void;
   now?: Date;
-}
-
-function toDatetimeLocalValue(iso: string | null): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return format(date, "yyyy-MM-dd'T'HH:mm");
 }
 
 const PRIORITIES: Array<{ id: Priority; label: string; dotVar: string }> = [
@@ -84,6 +78,7 @@ export function TaskCard({
 
   const heat = useMemo(() => computeEffectiveHeat(task, now), [task, now]);
   const dueText = useMemo(() => formatDueSummary(task.dueAt, now), [task.dueAt, now]);
+  const splitDue = useMemo(() => splitIsoToDateTime(task.dueAt), [task.dueAt]);
 
   // Collapse on outside click or Escape when expanded
   useEffect(() => {
@@ -635,66 +630,92 @@ export function TaskCard({
                   </div>
                 </div>
 
-                {/* Due date/time + Reminder offset */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor={`due-${task.id}`}
-                      className="text-xs text-[var(--fg-muted)] font-medium block"
-                    >
-                      Due date & time
-                    </label>
+                {/* Deadline (separate Date + Time inputs so nothing ever clips in 3-col lanes or mobile) */}
+                <div className="space-y-2">
+                  <span className="text-xs text-[var(--fg-muted)] font-medium block">
+                    Deadline (date &amp; time)
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
                     <Input
-                      id={`due-${task.id}`}
-                      type="datetime-local"
-                      value={toDatetimeLocalValue(task.dueAt)}
+                      id={`due-date-${task.id}`}
+                      type="date"
+                      aria-label="Deadline date"
+                      value={splitDue.date}
                       onChange={(e) => {
-                        const val = e.target.value;
-                        updateTask(task.id, {
-                          dueAt: val ? new Date(val).toISOString() : null,
-                        });
+                        const iso = combineDateTimeToIso(
+                          e.target.value,
+                          splitDue.time,
+                        );
+                        updateTask(task.id, { dueAt: iso });
                       }}
                     />
-                    <div className="flex flex-wrap gap-1 pt-0.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateTask(task.id, {
-                            dueAt: setMinutes(setHours(new Date(), 18), 0).toISOString(),
-                          })
-                        }
-                        className="text-[11px] px-2 py-0.5 rounded-md bg-[var(--surface-2)] text-[var(--fg-secondary)] hover:text-[var(--fg)] border border-[var(--border-subtle)] cursor-pointer"
-                      >
-                        Today 6pm
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateTask(task.id, {
-                            dueAt: setMinutes(
-                              setHours(addDays(new Date(), 1), 9),
-                              0,
-                            ).toISOString(),
-                          })
-                        }
-                        className="text-[11px] px-2 py-0.5 rounded-md bg-[var(--surface-2)] text-[var(--fg-secondary)] hover:text-[var(--fg)] border border-[var(--border-subtle)] cursor-pointer"
-                      >
-                        Tomorrow 9am
-                      </button>
-                      {task.dueAt && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateTask(task.id, { dueAt: null, reminderOffsetMin: null })
-                          }
-                          className="text-[11px] px-2 py-0.5 rounded-md text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
-                        >
-                          Clear
-                        </button>
-                      )}
-                    </div>
+                    <Input
+                      id={`due-time-${task.id}`}
+                      type="time"
+                      aria-label="Deadline time"
+                      value={splitDue.time}
+                      onChange={(e) => {
+                        const iso = combineDateTimeToIso(
+                          splitDue.date,
+                          e.target.value,
+                        );
+                        updateTask(task.id, { dueAt: iso });
+                      }}
+                    />
                   </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateTask(task.id, {
+                          dueAt: addHours(new Date(), 1).toISOString(),
+                        })
+                      }
+                      className="text-[11px] px-2 py-0.5 rounded-md bg-[var(--surface-2)] text-[var(--fg-secondary)] hover:text-[var(--fg)] border border-[var(--border-subtle)] cursor-pointer"
+                    >
+                      In 1h
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateTask(task.id, {
+                          dueAt: setMinutes(setHours(new Date(), 18), 0).toISOString(),
+                        })
+                      }
+                      className="text-[11px] px-2 py-0.5 rounded-md bg-[var(--surface-2)] text-[var(--fg-secondary)] hover:text-[var(--fg)] border border-[var(--border-subtle)] cursor-pointer"
+                    >
+                      Today 6pm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateTask(task.id, {
+                          dueAt: setMinutes(
+                            setHours(addDays(new Date(), 1), 9),
+                            0,
+                          ).toISOString(),
+                        })
+                      }
+                      className="text-[11px] px-2 py-0.5 rounded-md bg-[var(--surface-2)] text-[var(--fg-secondary)] hover:text-[var(--fg)] border border-[var(--border-subtle)] cursor-pointer"
+                    >
+                      Tomorrow 9am
+                    </button>
+                    {task.dueAt && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateTask(task.id, { dueAt: null, reminderOffsetMin: null })
+                        }
+                        className="text-[11px] px-2 py-0.5 rounded-md text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                </div>
 
+                {/* Reminder & Tag */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label
                       htmlFor={`rem-${task.id}`}
@@ -724,26 +745,25 @@ export function TaskCard({
                       ))}
                     </select>
                   </div>
-                </div>
 
-                {/* Tag */}
-                <div className="space-y-1">
-                  <label
-                    htmlFor={`tag-${task.id}`}
-                    className="text-xs text-[var(--fg-muted)] font-medium block"
-                  >
-                    Tag
-                  </label>
-                  <Input
-                    id={`tag-${task.id}`}
-                    value={task.tag ?? ''}
-                    onChange={(e) =>
-                      updateTask(task.id, {
-                        tag: e.target.value.trim().toLowerCase().replace(/^#/, '') || null,
-                      })
-                    }
-                    placeholder="e.g. uni, portfolio, family"
-                  />
+                  <div className="space-y-1">
+                    <label
+                      htmlFor={`tag-${task.id}`}
+                      className="text-xs text-[var(--fg-muted)] font-medium block"
+                    >
+                      Tag
+                    </label>
+                    <Input
+                      id={`tag-${task.id}`}
+                      value={task.tag ?? ''}
+                      onChange={(e) =>
+                        updateTask(task.id, {
+                          tag: e.target.value.trim().toLowerCase().replace(/^#/, '') || null,
+                        })
+                      }
+                      placeholder="e.g. uni, portfolio, family"
+                    />
+                  </div>
                 </div>
 
                 {/* Footer actions — destructive HoldButton safely separated from Done */}

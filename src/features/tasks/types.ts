@@ -12,8 +12,10 @@ export interface Task {
   tag: string | null;
   status: TaskStatus;
   createdAt: string;
+  updatedAt?: string;
   completedAt: string | null;
   remindedAt: string | null;
+  deletedAt?: string | null;
   order?: number;
 }
 

@@ -9,10 +9,13 @@ import {
 import {
   Bell,
   BellOff,
+  Cloud,
+  CloudOff,
   Download,
   Moon,
   MoreHorizontal,
   Palette,
+  RefreshCw,
   Search,
   Sun,
   Trash2,
@@ -26,6 +29,7 @@ import { Icon } from '@/components/Icon';
 import { IconButton } from '@/components/IconButton';
 import { Popover } from '@/components/Popover';
 import { SwapIcon } from '@/components/SwapIcon';
+import type { SyncStatus } from '@/features/sync/useCloudSync';
 import type { Theme } from '@/hooks/useTheme';
 import { useTaskStore } from '@/store/useTaskStore';
 
@@ -47,6 +51,10 @@ export interface TopBarProps {
   remindersOpen?: boolean;
   onToggleReminders?: () => void;
   remindersAnchorRef?: React.RefObject<HTMLButtonElement | null>;
+  syncStatus?: SyncStatus;
+  syncOpen?: boolean;
+  onToggleSync?: () => void;
+  syncAnchorRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
 export const TopBar = forwardRef<TopBarHandle, TopBarProps>(function TopBar(
@@ -63,6 +71,10 @@ export const TopBar = forwardRef<TopBarHandle, TopBarProps>(function TopBar(
     remindersOpen = false,
     onToggleReminders,
     remindersAnchorRef,
+    syncStatus = 'local',
+    syncOpen = false,
+    onToggleSync,
+    syncAnchorRef,
   },
   ref,
 ) {
@@ -71,7 +83,9 @@ export const TopBar = forwardRef<TopBarHandle, TopBarProps>(function TopBar(
   const menuBtnRef = useRef<HTMLButtonElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const internalBellRef = useRef<HTMLButtonElement>(null);
+  const internalSyncRef = useRef<HTMLButtonElement>(null);
   const bellRef = remindersAnchorRef ?? internalBellRef;
+  const syncRef = syncAnchorRef ?? internalSyncRef;
 
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -81,7 +95,7 @@ export const TopBar = forwardRef<TopBarHandle, TopBarProps>(function TopBar(
   const chimeEnabled = useTaskStore((s) => s.chimeEnabled);
   const toggleChime = useTaskStore((s) => s.toggleChime);
   const completedCount = useTaskStore(
-    (s) => s.tasks.filter((t) => t.status === 'done').length,
+    (s) => s.tasks.filter((t) => !t.deletedAt && t.status === 'done').length,
   );
 
   useImperativeHandle(ref, () => ({
@@ -140,8 +154,8 @@ export const TopBar = forwardRef<TopBarHandle, TopBarProps>(function TopBar(
           </span>
         </div>
 
-        {/* Search input */}
-        <div className="flex-1 max-w-xs sm:max-w-sm">
+        {/* Search input (inline on sm+, unobtrusive on mobile via / or top-bar space) */}
+        <div className="hidden sm:block flex-1 max-w-sm">
           <div className="relative flex items-center">
             <span className="pointer-events-none absolute left-3 text-[var(--fg-muted)]">
               <Icon icon={Search} size={16} />
@@ -177,8 +191,45 @@ export const TopBar = forwardRef<TopBarHandle, TopBarProps>(function TopBar(
           </div>
         </div>
 
-        {/* Right actions: Bell, Dark Mode Wipe Toggle, Origin-aware Menu */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Right actions: Cloud Sync, Bell, Dark Mode Wipe Toggle, Origin-aware Menu */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <IconButton
+            ref={syncRef}
+            variant="ghost"
+            aria-label="Phone and laptop cloud sync"
+            aria-expanded={syncOpen}
+            title="Cross-device sync"
+            onClick={onToggleSync}
+            className="relative"
+          >
+            <SwapIcon
+              activeKey={syncStatus}
+              icon={
+                syncStatus === 'syncing'
+                  ? RefreshCw
+                  : syncStatus === 'offline' || syncStatus === 'error'
+                    ? CloudOff
+                    : Cloud
+              }
+              size={20}
+              className={syncStatus === 'syncing' ? 'animate-spin' : undefined}
+            />
+            {syncStatus === 'synced' && (
+              <span
+                aria-hidden="true"
+                className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full"
+                style={{ background: 'var(--success)' }}
+              />
+            )}
+            {(syncStatus === 'unconfigured' || syncStatus === 'error') && (
+              <span
+                aria-hidden="true"
+                className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full"
+                style={{ background: 'var(--heat-now)' }}
+              />
+            )}
+          </IconButton>
+
           <IconButton
             ref={bellRef}
             variant="ghost"

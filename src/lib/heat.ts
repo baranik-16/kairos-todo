@@ -156,6 +156,7 @@ export function filterTasks(
   const todayStart = startOfDay(now);
 
   return tasks.filter((task) => {
+    if (task.deletedAt) return false;
     if (tag && task.tag?.toLowerCase() !== tag.toLowerCase()) {
       return false;
     }
@@ -229,6 +230,7 @@ export function computeTaskStats(tasks: Task[], now: Date = new Date()): TaskSta
   const completedDayKeys = new Set<string>();
 
   for (const task of tasks) {
+    if (task.deletedAt) continue;
     if (task.status === 'done' && task.completedAt) {
       const completedDate = new Date(task.completedAt);
       if (!Number.isNaN(completedDate.getTime())) {
