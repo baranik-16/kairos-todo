@@ -6,13 +6,13 @@
 
 A calm, tactile, offline-first to-do web app where task priority is felt as **colour temperature** in OKLCH space — warming naturally as deadlines approach.
 
-**[Live Demo → kairos-todo.vercel.app](https://kairos-todo.vercel.app)**
+[![Live Demo](https://img.shields.io/badge/Live_Demo-kairos--todo.vercel.app-FF6B35?style=for-the-badge&logo=vercel&logoColor=white)](https://kairos-todo.vercel.app)
 
 ![React 19](https://img.shields.io/badge/React-19-141414?style=flat-square&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-141414?style=flat-square&logo=typescript&logoColor=3178C6)
 ![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4_(OKLCH)-141414?style=flat-square&logo=tailwindcss&logoColor=38BDF8)
 ![Vite](https://img.shields.io/badge/Vite-6-141414?style=flat-square&logo=vite&logoColor=646CFF)
-![Offline First](https://img.shields.io/badge/Offline_First-No_Backend-141414?style=flat-square)
+![Offline First](https://img.shields.io/badge/Offline_First-Cloud_Sync_Ready-141414?style=flat-square)
 
 </div>
 
@@ -24,7 +24,7 @@ In ancient Greek, **Kairos** (*καιρός*) means *"the right, opportune momen
 
 Most to-do apps fall into one of two traps: either they flatten every task into an identical grey list where urgent work disappears, or they overwhelm you with red badges, nested folders, and ten buttons per row. **Kairos** takes a different approach:
 
-- **Zero accounts, zero backend, zero latency:** Everything lives locally in `localStorage` with instant JSON backup/restore.
+- **Zero logins, offline-first + private cross-device sync:** Saves locally in `localStorage` instantly and optionally syncs across your phone and laptop using an isolated private sync code & 1-tap pair link.
 - **Thermal priority ("Heat"):** Priority is encoded as perceptual colour temperature using **OKLCH** and updates dynamically over time.
 - **Calm, purposeful motion:** Every animation has a physical job — expanding the same element in place, dimming distractions during deep work, or radiating a circular dark-mode wipe from the exact button you tapped.
 
