@@ -1,105 +1,217 @@
+<div align="center">
+
 # Kairos
 
-> **Kairos** *(Greek: "the right moment")* — a calm, tactile, offline-first to-do web app where priority is felt as **colour temperature** in OKLCH space and warms naturally as deadlines approach.
+**What deserves your *attention* today?**
 
-![Kairos Light Mode](./docs/kairos-light.png)
+A calm, tactile, offline-first to-do web app where task priority is felt as **colour temperature** in OKLCH space — warming naturally as deadlines approach.
 
-![Kairos Dark Mode](./docs/kairos-dark.png)
+![React 19](https://img.shields.io/badge/React-19-141414?style=flat-square&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-141414?style=flat-square&logo=typescript&logoColor=3178C6)
+![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4_(OKLCH)-141414?style=flat-square&logo=tailwindcss&logoColor=38BDF8)
+![Vite](https://img.shields.io/badge/Vite-6-141414?style=flat-square&logo=vite&logoColor=646CFF)
+![Offline First](https://img.shields.io/badge/Offline_First-No_Backend-141414?style=flat-square)
 
----
-
-## The Heat Concept
-
-Most task managers flatten everything into identical grey checkboxes or shout with harsh red badges. **Kairos** replaces flat urgency with **Heat** built natively in **OKLCH**:
-
-- **Now** (`oklch(0.72 0.17 35)`) — warm hot coral/amber for urgent work and approaching deadlines.
-- **Next** (`oklch(0.82 0.13 85)`) — neutral-warm soft gold/sand for what is queued today.
-- **Later** (`oklch(0.74 0.11 235)`) — cool calm blue/teal for unhurried horizon work.
-
-Heat is **living, not static**: as a task's due time draws near, its effective heat rises automatically—so a task placed in **Later** gently warms into **Next** within 24 hours and into **Now** within 3 hours. Overdue items float cleanly to the top with a subtle warm glow and a calm one-tap reschedule banner.
+</div>
 
 ---
 
-## Core Features
+## Overview
 
-- **Natural-Language Quick Add (`56px` target):** Type `"Call mom tomorrow 6pm !now #family @10m"` and see live parsed preview chips before pressing Enter.
-- **Thermal Priority Lanes:** Auto-sorted **Now / Next / Later** lanes (overdue → effective heat → due time → creation time) with an ambient OKLCH headline glow that warms with your active **Now** load.
-- **Inline Card Morphing:** Tap any task to expand **that same card in place** into its full editor (notes, priority segmented control, due picker, reminder selector, tag, hold-to-confirm delete).
-- **In-Built Offline Reminders:** 15-second scheduler while open with persisted `remindedAt` (no duplicate firing after refresh), friendly pre-permission prompt for Browser Notifications, in-app interactive toast fallback (**Done** / **Snooze 10 min**), optional Web Audio chime, and an origin-aware 24h Reminders panel.
-- **Focus Mode ("Stage the Focus"):** Pick any task to stage it front-and-centre while the workspace dims to 25% with `blur(8px)`. The **Start focus** button morphs directly into an OKLCH gradient progress pill backed by wall-clock timestamps (zero drift, survives reload).
-- **Dark Mode Wipe:** Circular View Transitions reveal expanding radially from the exact centre of the theme toggle button, with zero FOUC on load and graceful reduced-motion fallback.
-- **Offline-First Local Persistence & JSON Backup:** Stored in `localStorage` (`kairos-v1` and `kairos-focus-v1`) with single-click JSON export and import.
-- **Keyboard Shortcuts & Command Palette:** `N` new task, `/` search, `F` focus top task, `T` toggle theme wipe, `Ctrl+K` / `⌘K` command palette, plus card shortcuts (`Space` complete, `Enter` expand, `Esc` collapse).
+In ancient Greek, **Kairos** (*καιρός*) means *"the right, opportune moment"* — qualitative time rather than raw clock ticks.
 
----
+Most to-do apps fall into one of two traps: either they flatten every task into an identical grey list where urgent work disappears, or they overwhelm you with red badges, nested folders, and ten buttons per row. **Kairos** takes a different approach:
 
-## Tech Stack
-
-- **Vite 6 + React 19 + TypeScript 5.8**
-- **Tailwind CSS v4** (`@tailwindcss/vite`, native OKLCH colour space & `@theme` scale)
-- **Motion** (`motion/react`) for shared-element layout transitions, spring physics, and drag gestures
-- **Zustand 5** with `persist` middleware for localStorage persistence
-- **lucide-react** (strictly unified `1.75px` stroke weight via `<Icon />`)
-- **date-fns** for lightweight date/time formatting and natural-language parsing
-- **Typography:** `Inter` for clean UI + italic `Instrument Serif` reserved strictly for the headline accent word (*attention*)
+- **Zero accounts, zero backend, zero latency:** Everything lives locally in `localStorage` with instant JSON backup/restore.
+- **Thermal priority ("Heat"):** Priority is encoded as perceptual colour temperature using **OKLCH** and updates dynamically over time.
+- **Calm, purposeful motion:** Every animation has a physical job — expanding the same element in place, dimming distractions during deep work, or radiating a circular dark-mode wipe from the exact button you tapped.
 
 ---
 
-## Running Locally
+## Visual Tour
+
+### 1. Light & Dark Themes — with Circular View Transitions Wipe
+
+Kairos ships with a warm-tinted 11-step OKLCH neutral ramp (soft layered shadows in Light Mode; luminous inner borders in Dark Mode). Toggling the theme triggers a **circular `clip-path` wipe** via the View Transitions API radiating from the exact centre of the sun/moon button, with zero flash on reload and automatic `prefers-reduced-motion` fallback.
+
+| Light Mode | Dark Mode |
+| :---: | :---: |
+| ![Kairos Light Mode](./docs/kairos-light.png) | ![Kairos Dark Mode](./docs/kairos-dark.png) |
+
+---
+
+### 2. Natural-Language Quick Add & Inline Card Morphing
+
+Adding a task takes under 3 seconds via the `56px` Quick-Add bar. A tiny hand-written natural-language parser extracts priority, due date/time, reminder offsets, and tags live as you type:
+
+- `Prepare live demo tomorrow 5pm !now #portfolio` → Priority **Now**, Due **Tomorrow 5:00 PM**, Reminder **10m before**, Tag **#portfolio**
+- `Submit lab report in 2h @10m #uni` → Due **2 hours from now**, Reminder **10m before**, Tag **#uni**
+- `Review notes fri morning !later` → Priority **Later**, Due **Friday 9:00 AM**
+
+Clicking any task card **expands that same card in place** (shared layout morph — no jarring page jump or separate modal) to edit notes, heat priority, due date/time, reminders, tags, or safely delete via an **800ms hold-to-confirm** button.
+
+![Quick Add Natural Language Preview & Inline Card Editor](./docs/kairos-quickadd-editor.png)
+
+---
+
+### 3. Focus Mode ("Stage the Focus") & Button-to-Progress Timer
+
+Tap the focus target icon on any task (or press `F`) to **stage** that single task front-and-centre while the rest of the workspace dims to `25%` opacity with `blur(8px)` and becomes non-interactive.
+
+Pressing **Start focus** morphs the button itself into a live **OKLCH gradient progress pill** that fills left-to-right over your session (`5m`, `15m`, `25m`, or `45m`). The timer computes remaining time directly from wall-clock timestamps (`endAtMs`), so it never drifts and survives page refreshes cleanly.
+
+![Focus Mode Stage & Button-to-Progress Timer](./docs/kairos-focus.png)
+
+---
+
+### 4. In-Built Reminders & Calm Overdue Rescheduling
+
+Kairos includes an offline reminder scheduler that ticks every 15 seconds while open and persists `remindedAt` per task so notifications never duplicate after reload:
+
+- **Origin-aware Reminders popover:** Scales out from the top-bar bell icon, showing the next 24 hours of scheduled alerts with quick **Snooze 10m**, **Done**, and **Mute/Unmute** controls.
+- **Browser Notifications + In-App Fallback:** Explains *why* before calling `Notification.requestPermission()`, and always pairs alerts with an interactive in-app toast (**Done** / **Snooze 10 min**) plus an optional offline Web Audio bell chime.
+- **Calm Overdue Banner:** If tasks slip past while the app was closed, one gentle banner summarizes them with a single-tap **Move to today** action.
+
+![Origin-Aware Reminders Popover](./docs/kairos-reminders.png)
+
+---
+
+### 5. Built-In OKLCH Design System (`/design`)
+
+Visit `/design` (or open **Menu → Design system**) to inspect every design token live in both themes: the 11-step warm neutral ramp, perceptual OKLCH heat gradients (`linear-gradient(in oklch, ...)`), typography scale (`12 / 14 / 16 / 20 / 28 / 44`), alpha borders, matched-weight `<Icon />`, blurred `<SwapIcon />`, `HoldButton`, and origin-aware `Popover`.
+
+![Kairos Design System Showcase](./docs/kairos-design-system.png)
+
+---
+
+### 6. Responsive Mobile Ergonomics
+
+On phone-width viewports (`360px`–`430px`), lanes stack into a clean single column, stats and filter pills wrap without horizontal clipping, and the `56px` Quick-Add bar pins to the bottom thumb zone (Fitts's Law). Touch users can also **swipe right** on any task to complete it or **swipe left** to reveal Snooze & Delete with rubber-band elastic resistance.
+
+<p align="center">
+  <img src="./docs/kairos-mobile.png" alt="Kairos Mobile Responsive View" width="320" />
+</p>
+
+---
+
+## How the Thermal "Heat" Model Works
+
+Instead of static priority flags, every open task has an **effective heat** computed continuously in [`src/lib/heat.ts`](src/lib/heat.ts):
+
+| Lane | Core OKLCH Accent | Meaning | Automatic Warming Rule |
+| :--- | :--- | :--- | :--- |
+| **Now** | `oklch(0.72 0.17 35)` (Hot Coral) | Urgent & imminent | Any task overdue or due within **3 hours** automatically heats up into **Now** (overdue tasks float to the top with a subtle warm glow). |
+| **Next** | `oklch(0.82 0.13 85)` (Warm Gold) | Queued for today | Any **Later** task due within **24 hours** gently warms into **Next** with a `Warming` indicator. |
+| **Later** | `oklch(0.74 0.11 235)` (Calm Teal) | Unhurried horizon | Stays cool until its deadline approaches; ambient headline glow behind *"What deserves your attention today?"* also shifts warmer as your **Now** count rises. |
+
+**Auto-prioritised ordering:** Overdue first → Effective priority (`Now` → `Next` → `Later`) → Earliest due time → Creation order.
+
+---
+
+## Keyboard Shortcuts & Gestures
+
+| Input | Action |
+| :--- | :--- |
+| `N` | Focus Quick-Add bar |
+| `/` | Focus Search input |
+| `F` | Stage the top priority task in Focus Mode |
+| `T` | Trigger circular Dark Mode Wipe |
+| `Ctrl+K` / `⌘K` | Open Quick Command Palette |
+| `Space` *(on focused card)* | Complete / reopen task (with pulse ring + haptic) |
+| `Enter` *(on focused card)* | Expand card inline editor |
+| `Esc` | Collapse editor, close popover, or exit Focus Mode |
+| **Swipe right** *(touch / trackpad)* | Complete task with rubber-band resistance |
+| **Swipe left** *(touch / trackpad)* | Reveal **Snooze 10m** & **Hold to delete** |
+| **Press & hold (800ms)** | Confirm destructive actions (Delete / Clear Completed) |
+
+---
+
+## Architecture & Tech Stack
+
+- **Frontend:** Vite 6, React 19, TypeScript 5.8 (strict mode)
+- **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`), OKLCH design tokens (`src/styles/tokens.css`), adaptive alpha borders (`oklch(from var(--fg) l c h / alpha)`)
+- **Motion:** `motion` (Framer Motion) for shared-element `layoutId`, drag gestures, springs, and `AnimatePresence`
+- **State & Storage:** Zustand 5 with `persist` middleware (`kairos-v1` for tasks & settings, `kairos-focus-v1` for focus sessions)
+- **Icons & Dates:** `lucide-react` (locked to `strokeWidth={1.75}` via `<Icon />`), `date-fns`
+- **Fonts:** `Inter` + italic `Instrument Serif` (reserved strictly for the single italic headline word *attention*)
+
+```text
+src/
+├── components/           # Primitives: Button, IconButton, Pill, Card, Input, Popover, Toast,
+│                         # Icon, SwapIcon, HoldButton, DecodeText
+├── features/
+│   ├── tasks/            # TopBar, QuickAddBar, PriorityLane, TaskCard, FilterBar,
+│   │                     # StatsStrip, SkeletonLanes, EmptyState, AmbientHeatGlow, CommandPalette
+│   ├── reminders/        # useReminderScheduler, RemindersPopover, OverdueBanner
+│   ├── focus/            # FocusStage, ProgressButton
+│   └── design/           # DesignShowcase (/design route)
+├── hooks/                # useTheme (View Transitions wipe), useReducedMotion,
+│                         # useKeyboardShortcuts, useRubberBandScroll
+├── lib/                  # heat.ts, nlParser.ts, sound.ts (Web Audio chime), cn.ts
+├── store/                # useTaskStore.ts, useFocusStore.ts
+└── styles/               # tokens.css, global.css
+```
+
+---
+
+## UX Laws & Design Decisions
+
+| Principle | How Kairos Applies It |
+| :--- | :--- |
+| **Fitts's Law** | Large `56px` Quick-Add bar pinned to the mobile thumb zone (`bottom-3`) and centred on desktop; interactive targets ≥ `44px` on mobile / ≥ `36px` on desktop; destructive **Hold to delete** buttons kept physically apart from primary completion actions. |
+| **Hick's Law** | Strictly **3 lanes** (`Now`, `Next`, `Later`), **4 primary filter pills** (`All`, `Today`, `Upcoming`, `Done`), and at most **3 visible actions** per collapsed card (complete, focus, `...` menu). Secondary metadata & controls live inside the inline expanded editor. |
+| **Doherty Threshold** | Every tap responds in `<100ms` (press scale / sliding active pill indicator), and filter switches hand off through lane-shaped shimmering skeletons within `~320ms` (`<400ms`). |
+| **Accessibility** | Independent WCAG AA contrast tokens for Light and Dark modes, adaptive alpha-border `:focus-visible` rings, skip-to-tasks landmark link, explicit form label bindings, full keyboard equivalents for every gesture, and complete `prefers-reduced-motion` degradation. |
+| **Offline & Privacy** | Zero telemetry, zero logins, zero network dependencies for core functionality (even the reminder chime is synthesized offline via Web Audio API), with one-click JSON export and import. |
+
+---
+
+## Craft & Motion Technique Map
+
+| Technique | Implementation |
+| :--- | :--- |
+| **Dark mode wipe** | [`src/hooks/useTheme.ts`](src/hooks/useTheme.ts) & [`src/styles/global.css`](src/styles/global.css) |
+| **Text decode** | [`src/components/DecodeText.tsx`](src/components/DecodeText.tsx) |
+| **One italic word in headline** | [`src/App.tsx`](src/App.tsx) (`Instrument Serif` on *attention*, timed to decode last) |
+| **Expand the same element** | [`src/features/tasks/TaskCard.tsx`](src/features/tasks/TaskCard.tsx) & [`src/features/focus/FocusStage.tsx`](src/features/focus/FocusStage.tsx) |
+| **Stage the focus** | [`src/features/focus/FocusStage.tsx`](src/features/focus/FocusStage.tsx) & [`src/App.tsx`](src/App.tsx) |
+| **Button to progress** | [`src/features/focus/ProgressButton.tsx`](src/features/focus/ProgressButton.tsx) |
+| **Blurred icon swaps (`<SwapIcon />`)** | [`src/components/SwapIcon.tsx`](src/components/SwapIcon.tsx) |
+| **Matched icon weights (`<Icon />`)** | [`src/components/Icon.tsx`](src/components/Icon.tsx) (`strokeWidth={1.75}`, scale `16 / 20 / 24`) |
+| **Pulse to confirm** | [`src/features/tasks/TaskCard.tsx`](src/features/tasks/TaskCard.tsx) & [`src/features/focus/ProgressButton.tsx`](src/features/focus/ProgressButton.tsx) |
+| **Swipe actions & rubber band** | [`src/features/tasks/TaskCard.tsx`](src/features/tasks/TaskCard.tsx), [`src/features/tasks/PriorityLane.tsx`](src/features/tasks/PriorityLane.tsx), [`src/hooks/useRubberBandScroll.ts`](src/hooks/useRubberBandScroll.ts) |
+| **Hold to confirm (800ms)** | [`src/components/HoldButton.tsx`](src/components/HoldButton.tsx) |
+| **Origin-aware menus** | [`src/components/Popover.tsx`](src/components/Popover.tsx) |
+| **Reveal with masks & masked edges** | [`src/styles/global.css`](src/styles/global.css), [`src/features/tasks/TaskCard.tsx`](src/features/tasks/TaskCard.tsx), [`src/features/tasks/EmptyState.tsx`](src/features/tasks/EmptyState.tsx) |
+| **Tap pill → skeleton handoff** | [`src/features/tasks/FilterBar.tsx`](src/features/tasks/FilterBar.tsx) & [`src/features/tasks/SkeletonLanes.tsx`](src/features/tasks/SkeletonLanes.tsx) |
+| **OKLCH tokens, gradients & alpha borders** | [`src/styles/tokens.css`](src/styles/tokens.css) & [`src/features/tasks/AmbientHeatGlow.tsx`](src/features/tasks/AmbientHeatGlow.tsx) |
+
+---
+
+## Getting Started
+
+### Run Locally
 
 ```bash
+git clone https://github.com/baranik-16/kairos-todo.git
+cd kairos-todo
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. You can also visit `/design` (or open **Menu → Design system**) to inspect all OKLCH tokens, gradients, typography steps, and interactive primitives in both themes.
+Open `http://localhost:5173` in your browser.
 
-### Production Build & Preview
+### Build for Production
 
 ```bash
 npm run build
 npm run preview
 ```
 
-### Deploying
+### Deploy on Vercel (Free)
 
-- **Vercel:** Connect the GitHub repository directly—`vercel.json` is pre-configured with SPA rewrites so `/design` and all routes work out of the box.
-- **GitHub Pages:** Set `base: '/kairos-todo/'` in `vite.config.ts`, run `npm run build`, and publish `dist/`.
+[`vercel.json`](vercel.json) is pre-configured with SPA rewrites so `/design` and deep links work automatically:
 
----
-
-## UX Decisions
-
-| Principle | Implementation in Kairos |
-| :--- | :--- |
-| **Fitts's Law** | `56px`-tall Quick-Add bar fixed at thumb reach on mobile (`bottom-3`) and top-centre on desktop; primary targets ≥ `44px` on mobile / ≥ `36px` on desktop; destructive **Hold to delete** actions separated cleanly from primary completion controls. |
-| **Hick's Law** | Exactly 3 priority lanes (**Now / Next / Later**), 4 primary filter pills (**All / Today / Upcoming / Done**), and at most 3 visible actions per collapsed task card (complete, focus, overflow menu); all advanced fields live inside the inline expanded card. |
-| **Doherty Threshold** | Every tap acknowledges instantaneously (`<100ms` active scale / sliding pill indicator) and completes filter handoffs via shimmering lane-shaped skeletons within `~320ms` (`<400ms`). |
-| **Accessibility** | WCAG AA contrast tokens tuned independently for light and dark OKLCH themes; visible alpha-border `:focus-visible` rings; skip-to-tasks link; bound form labels & ARIA roles; full keyboard alternatives for every gesture; complete `prefers-reduced-motion` fallbacks. |
-| **Product Decisions** | First-launch seeding populates 5 realistic demo tasks once (`hasSeeded` flag). Natural-language inputs with an explicit clock time automatically arm a 10-minute reminder unless overridden (`@at`, `@1h`, `@1d`). System colour preference is respected on first load via an inline pre-hydration script in `index.html`, then saved on toggle. |
-
----
-
-## UI Technique Checklist
-
-| Technique | Where It Lives |
-| :--- | :--- |
-| **Pulse to confirm** | Expanding thermal ring + `navigator.vibrate(10)` on task completion ([TaskCard.tsx](src/features/tasks/TaskCard.tsx)) and focus session end ([ProgressButton.tsx](src/features/focus/ProgressButton.tsx)) |
-| **Expand the same element** | Shared `layout` / `layoutId` morph from task card → inline editor ([TaskCard.tsx](src/features/tasks/TaskCard.tsx)) and task card → Focus Stage ([FocusStage.tsx](src/features/focus/FocusStage.tsx)) |
-| **Crossfade icons with blur / Blurred icon swaps** | Single reusable `<SwapIcon />` ([SwapIcon.tsx](src/components/SwapIcon.tsx)) used for theme toggle, checkbox, play/pause, quick-add plus/clear, reminder bell, and chime toggle |
-| **Rubber band past the edge** | `dragElastic={0.2}` on card swipes ([TaskCard.tsx](src/features/tasks/TaskCard.tsx)), elastic lane overscroll ([PriorityLane.tsx](src/features/tasks/PriorityLane.tsx)), and page overscroll spring ([useRubberBandScroll.ts](src/hooks/useRubberBandScroll.ts)) |
-| **Reveal with masks** | `clip-path` mask sweeps on staggered card entry/exit ([TaskCard.tsx](src/features/tasks/TaskCard.tsx)), overdue banner ([OverdueBanner.tsx](src/features/reminders/OverdueBanner.tsx)), toasts ([Toast.tsx](src/components/Toast.tsx)), and empty-state SVG ([EmptyState.tsx](src/features/tasks/EmptyState.tsx)) |
-| **Stage the focus** | Centred shared-element task card with 25% dim + `blur(8px)` workspace backdrop ([App.tsx](src/App.tsx), [FocusStage.tsx](src/features/focus/FocusStage.tsx)) |
-| **Dark mode wipe (Mandatory)** | View Transitions circular `clip-path` reveal originating at the exact centre of the theme toggle ([useTheme.ts](src/hooks/useTheme.ts), [global.css](src/styles/global.css)) |
-| **Text decode** | `requestAnimationFrame` glyph scramble resolver ([DecodeText.tsx](src/components/DecodeText.tsx)) on top-bar brand, home headline (timed so italic *attention* lands last), lane headers, and empty states |
-| **Swipe actions** | Horizontal `motion` drag right to complete and drag left to reveal Snooze 10m + Hold-to-Delete ([TaskCard.tsx](src/features/tasks/TaskCard.tsx)) |
-| **Alpha borders** | `oklch(from var(--fg) l c h / 0.07–0.32)` adaptive borders & focus rings everywhere ([tokens.css](src/styles/tokens.css)) |
-| **OKLCH colours and gradients** | Warm 10-step neutral ramp, thermal heat accents, and `linear-gradient(in oklch, ...)` headers, progress fills, and headline glow ([tokens.css](src/styles/tokens.css), [AmbientHeatGlow.tsx](src/features/tasks/AmbientHeatGlow.tsx)) |
-| **Matched icon weights** | Enforced single `strokeWidth={1.75}` and `16 / 20 / 24` size scale via `<Icon />` ([Icon.tsx](src/components/Icon.tsx)) |
-| **Masked edges** | `.masked-edges` CSS `mask-image` fade on scrollable lanes, menus, reminders panel, and command palette ([global.css](src/styles/global.css)) |
-| **One italic word in headline** | `"What deserves your *attention* today?"` with `Instrument Serif` italic strictly on *attention* ([App.tsx](src/App.tsx)) |
-| **Hold to confirm** | 800ms hold button with left-to-right OKLCH gradient fill and spring-back cancellation on Delete and Clear Completed ([HoldButton.tsx](src/components/HoldButton.tsx)) |
-| **Tap pill → skeleton handoff** | Sliding pill indicator → shimmering lane skeletons → blurred crossfade within `<320ms` ([FilterBar.tsx](src/features/tasks/FilterBar.tsx), [SkeletonLanes.tsx](src/features/tasks/SkeletonLanes.tsx), [App.tsx](src/App.tsx)) |
-| **Button to progress** | `"Start focus"` morphs into a live left-to-right OKLCH gradient progress pill with tabular countdown ([ProgressButton.tsx](src/features/focus/ProgressButton.tsx)) |
-| **Origin-aware menu** | Portal popovers computing `transform-origin` from the trigger element's bounding rect ([Popover.tsx](src/components/Popover.tsx)) |
-| **Keyboard shortcuts & Command palette** | Global shortcuts (`N`, `/`, `F`, `T`, `Ctrl+K`) ([useKeyboardShortcuts.ts](src/hooks/useKeyboardShortcuts.ts), [CommandPalette.tsx](src/features/tasks/CommandPalette.tsx)) |
+1. Import `baranik-16/kairos-todo` in [Vercel](https://vercel.com).
+2. Keep the auto-detected **Vite** preset (`npm run build` → `dist`).
+3. Click **Deploy** — every future push to `main` redeploys automatically.
