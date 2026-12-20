@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { Bell, Sparkles } from 'lucide-react';
+import { DecodeText } from '@/components/DecodeText';
 import { Icon } from '@/components/Icon';
 import { ToastViewport, type ToastItem } from '@/components/Toast';
 import { DesignShowcase } from '@/features/design/DesignShowcase';
@@ -12,6 +13,9 @@ import {
   useReminderScheduler,
   type FiredReminder,
 } from '@/features/reminders/useReminderScheduler';
+import { AmbientHeatGlow } from '@/features/tasks/AmbientHeatGlow';
+import { CommandPalette } from '@/features/tasks/CommandPalette';
+import { EmptyState } from '@/features/tasks/EmptyState';
 import { FilterBar } from '@/features/tasks/FilterBar';
 import { PriorityLane } from '@/features/tasks/PriorityLane';
 import { QuickAddBar, type QuickAddHandle } from '@/features/tasks/QuickAddBar';
@@ -47,6 +51,9 @@ export function App() {
   const toggleTask = useTaskStore((s) => s.toggle);
   const snoozeTask = useTaskStore((s) => s.snooze);
   const rescheduleOverdueToToday = useTaskStore((s) => s.rescheduleOverdueToToday);
+  const chimeEnabled = useTaskStore((s) => s.chimeEnabled);
+  const toggleChime = useTaskStore((s) => s.toggleChime);
+  const exportJSON = useTaskStore((s) => s.exportJSON);
 
   const focusTaskId = useFocusStore((s) => s.taskId);
   const openFocusStage = useFocusStore((s) => s.openStage);
@@ -60,6 +67,7 @@ export function App() {
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [now, setNow] = useState(() => new Date());
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   // Reminders UI state
   const [remindersOpen, setRemindersOpen] = useState(false);
@@ -243,6 +251,20 @@ export function App() {
     [toggleTask, pushNotice],
   );
 
+  const handleDownloadExport = useCallback(() => {
+    const json = exportJSON();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `kairos-tasks-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    pushNotice('Exported tasks to JSON');
+  }, [exportJSON, pushNotice]);
+
   useKeyboardShortcuts({
     onNewTask: () => {
       if (!stagedTask) quickAddRef.current?.focus();
@@ -255,6 +277,9 @@ export function App() {
       if (stagedTask) return;
       const top = lanes.now[0] ?? lanes.next[0] ?? lanes.later[0];
       if (top) handleFocusTask(top);
+    },
+    onCommandPalette: () => {
+      if (!stagedTask) setPaletteOpen((o) => !o);
     },
   });
 
@@ -282,6 +307,8 @@ export function App() {
     .join(' · ');
 
   const isStaged = Boolean(stagedTask);
+  const laneDecodeKey = `${activeTab}-${activeTag ?? 'none'}`;
+  const hasFilters = Boolean(activeTag || searchQuery.trim());
 
   return (
     <LayoutGroup>
@@ -303,6 +330,7 @@ export function App() {
         >
           <TopBar
             ref={topBarRef}
+            brandNode={<DecodeText text="Kairos" durationMs={640} />}
             theme={theme}
             onToggleTheme={toggleTheme}
             searchQuery={searchQuery}
@@ -330,9 +358,12 @@ export function App() {
 
           <motion.main
             style={{ y: pageElasticY }}
-            className="mx-auto max-w-6xl px-4 sm:px-6 pt-7 sm:pt-10 space-y-6"
+            className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-7 sm:pt-10 space-y-6 isolate"
           >
-            {/* Hero Headline & Stats */}
+            {/* Dynamic OKLCH Thermal Glow reacting to active "Now" load */}
+            <AmbientHeatGlow activeNowCount={stats.activeNowCount} />
+
+            {/* Hero Headline (with DecodeText timed so italic *attention* lands last) & Stats */}
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-5 items-end">
               <div className="space-y-1.5">
                 <p className="text-[var(--text-sm)] text-[var(--fg-secondary)]">
@@ -345,9 +376,15 @@ export function App() {
                     letterSpacing: 'var(--tracking-tight)',
                   }}
                 >
-                  What deserves your{' '}
-                  <em className="font-headline-italic text-[1.12em]">attention</em>{' '}
-                  today?
+                  <DecodeText text="What deserves your" durationMs={520} />{' '}
+                  <em className="font-headline-italic text-[1.12em]">
+                    <DecodeText
+                      text="attention"
+                      delayMs={320}
+                      durationMs={560}
+                    />
+                  </em>{' '}
+                  <DecodeText text="today?" delayMs={160} durationMs={460} />
                 </h1>
               </div>
 
@@ -390,13 +427,24 @@ export function App() {
               onSelectTag={handleSelectTag}
             />
 
-            {/* Three Thermal Lanes (with Doherty-threshold skeleton handoff) */}
+            {/* Three Thermal Lanes OR Warm Masked Empty State */}
             <AnimatePresence mode="wait">
               {isFiltering ? (
                 <SkeletonLanes key="skeleton" />
+              ) : filteredTasks.length === 0 ? (
+                <EmptyState
+                  key={`empty-${laneDecodeKey}`}
+                  activeTab={activeTab}
+                  hasFilters={hasFilters}
+                  onAddTask={() => quickAddRef.current?.focus()}
+                  onClearFilters={() => {
+                    setActiveTag(null);
+                    setSearchQuery('');
+                  }}
+                />
               ) : (
                 <motion.div
-                  key={`${activeTab}-${activeTag ?? 'all'}`}
+                  key={laneDecodeKey}
                   initial={
                     reducedMotion
                       ? { opacity: 0 }
@@ -417,6 +465,13 @@ export function App() {
                 >
                   <PriorityLane
                     priority="now"
+                    titleNode={
+                      <DecodeText
+                        text="Now"
+                        triggerKey={laneDecodeKey}
+                        durationMs={520}
+                      />
+                    }
                     tasks={lanes.now}
                     expandedTaskId={expandedTaskId}
                     onExpandTask={setExpandedTaskId}
@@ -426,6 +481,14 @@ export function App() {
                   />
                   <PriorityLane
                     priority="next"
+                    titleNode={
+                      <DecodeText
+                        text="Next"
+                        triggerKey={laneDecodeKey}
+                        delayMs={80}
+                        durationMs={520}
+                      />
+                    }
                     tasks={lanes.next}
                     expandedTaskId={expandedTaskId}
                     onExpandTask={setExpandedTaskId}
@@ -435,6 +498,14 @@ export function App() {
                   />
                   <PriorityLane
                     priority="later"
+                    titleNode={
+                      <DecodeText
+                        text="Later"
+                        triggerKey={laneDecodeKey}
+                        delayMs={160}
+                        durationMs={520}
+                      />
+                    }
                     tasks={lanes.later}
                     expandedTaskId={expandedTaskId}
                     onExpandTask={setExpandedTaskId}
@@ -452,6 +523,22 @@ export function App() {
         <FocusStage
           task={stagedTask}
           onCompleteTask={handleCompleteFromFocus}
+        />
+
+        {/* Ctrl+K Quick Command Palette */}
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          tasks={tasks}
+          theme={theme}
+          chimeEnabled={chimeEnabled}
+          onNewTask={() => quickAddRef.current?.focus()}
+          onToggleTheme={() => topBarRef.current?.triggerThemeToggle()}
+          onToggleChime={toggleChime}
+          onSelectTab={handleSelectTab}
+          onFocusTask={handleFocusTask}
+          onExportJSON={handleDownloadExport}
+          onOpenDesign={() => navigateDesign(true)}
         />
 
         <ToastViewport toasts={toasts} onDismiss={dismissToast} />

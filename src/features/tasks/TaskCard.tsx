@@ -270,10 +270,10 @@ export function TaskCard({
         aria-label={`${task.title}, priority ${heat.lane}${dueText ? `, ${dueText}` : ''}`}
         onKeyDown={handleCardKeyDown}
         className={cn(
-          'relative rounded-[var(--radius-lg)] bg-[var(--surface)] border transition-[border-color,box-shadow] duration-200',
+          'relative rounded-[var(--radius-lg)] bg-[var(--surface)] border transition-[border-color,box-shadow,transform] duration-200',
           expanded
             ? 'border-[var(--border-strong)] shadow-[var(--shadow-floating)]'
-            : 'border-[var(--border)] hover:border-[var(--border-hover)] shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)]',
+            : 'border-[var(--border)] hover:border-[var(--border-hover)] shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] hover:-translate-y-[1px]',
         )}
         style={{
           boxShadow:

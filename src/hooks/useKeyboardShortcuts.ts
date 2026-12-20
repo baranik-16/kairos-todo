@@ -5,6 +5,7 @@ export interface ShortcutHandlers {
   onSearch: () => void;
   onToggleTheme: () => void;
   onFocusTopTask?: () => void;
+  onCommandPalette?: () => void;
 }
 
 function isEditableElement(el: EventTarget | null): boolean {
@@ -19,9 +20,16 @@ export function useKeyboardShortcuts({
   onSearch,
   onToggleTheme,
   onFocusTopTask,
+  onCommandPalette,
 }: ShortcutHandlers) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && onCommandPalette) {
+        e.preventDefault();
+        onCommandPalette();
+        return;
+      }
+
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (isEditableElement(e.target)) return;
 
@@ -43,5 +51,5 @@ export function useKeyboardShortcuts({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onNewTask, onSearch, onToggleTheme, onFocusTopTask]);
+  }, [onNewTask, onSearch, onToggleTheme, onFocusTopTask, onCommandPalette]);
 }
