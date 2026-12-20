@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
-import { Sparkles } from 'lucide-react';
+import { Bell, Sparkles } from 'lucide-react';
 import { Icon } from '@/components/Icon';
 import { ToastViewport, type ToastItem } from '@/components/Toast';
 import { DesignShowcase } from '@/features/design/DesignShowcase';
+import { OverdueBanner } from '@/features/reminders/OverdueBanner';
+import { RemindersPopover } from '@/features/reminders/RemindersPopover';
+import {
+  useReminderScheduler,
+  type FiredReminder,
+} from '@/features/reminders/useReminderScheduler';
 import { FilterBar } from '@/features/tasks/FilterBar';
 import { PriorityLane } from '@/features/tasks/PriorityLane';
 import { QuickAddBar, type QuickAddHandle } from '@/features/tasks/QuickAddBar';
@@ -19,6 +25,7 @@ import { useTheme } from '@/hooks/useTheme';
 import {
   computeTaskStats,
   filterTasks,
+  formatDueSummary,
   groupTasksIntoLanes,
 } from '@/lib/heat';
 import { useTaskStore } from '@/store/useTaskStore';
@@ -34,6 +41,10 @@ export function App() {
   const pageElasticY = useRubberBandScroll();
 
   const tasks = useTaskStore((s) => s.tasks);
+  const toggleTask = useTaskStore((s) => s.toggle);
+  const snoozeTask = useTaskStore((s) => s.snooze);
+  const rescheduleOverdueToToday = useTaskStore((s) => s.rescheduleOverdueToToday);
+
   const [showDesign, setShowDesign] = useState<boolean>(isDesignRoute);
   const [activeTab, setActiveTab] = useState<FilterTab>('today');
   const [activeTag, setActiveTag] = useState<string | null>(null);
@@ -43,8 +54,14 @@ export function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [now, setNow] = useState(() => new Date());
 
+  // Reminders UI state
+  const [remindersOpen, setRemindersOpen] = useState(false);
+  const [remindersMuted, setRemindersMuted] = useState(false);
+  const [overdueDismissed, setOverdueDismissed] = useState(false);
+
   const quickAddRef = useRef<QuickAddHandle>(null);
   const topBarRef = useRef<TopBarHandle>(null);
+  const bellRef = useRef<HTMLButtonElement>(null);
   const skeletonTimerRef = useRef<number | null>(null);
 
   // Refresh "now" every 30s so heat rises dynamically as deadlines near
@@ -63,20 +80,69 @@ export function App() {
     };
   }, []);
 
-  const pushNotice = useCallback((message: string) => {
-    const id = crypto.randomUUID();
-    setToasts((prev) => [
-      ...prev.slice(-3),
-      {
-        id,
-        title: message,
-        icon: <Icon icon={Sparkles} size={16} />,
-      },
-    ]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3400);
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  const pushNotice = useCallback(
+    (message: string) => {
+      const id = crypto.randomUUID();
+      setToasts((prev) => [
+        ...prev.slice(-3),
+        {
+          id,
+          title: message,
+          icon: <Icon icon={Sparkles} size={16} />,
+        },
+      ]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 3400);
+    },
+    [],
+  );
+
+  const handleReminderFire = useCallback(
+    (fired: FiredReminder) => {
+      const dueSummary = formatDueSummary(fired.task.dueAt) ?? 'Due soon';
+      setToasts((prev) => [
+        ...prev.slice(-3),
+        {
+          id: fired.id,
+          title: fired.task.title,
+          description: `Reminder · ${dueSummary}`,
+          tone: 'heat',
+          icon: <Icon icon={Bell} size={16} />,
+          actions: [
+            {
+              label: 'Done',
+              variant: 'primary',
+              onClick: () => {
+                toggleTask(fired.task.id);
+                dismissToast(fired.id);
+              },
+            },
+            {
+              label: 'Snooze 10 min',
+              variant: 'ghost',
+              onClick: () => {
+                snoozeTask(fired.task.id, 10);
+                dismissToast(fired.id);
+                pushNotice(`Snoozed "${fired.task.title}" for 10 min`);
+              },
+            },
+          ],
+        },
+      ]);
+    },
+    [toggleTask, snoozeTask, dismissToast, pushNotice],
+  );
+
+  const { permission, requestPermission, upcomingReminders } =
+    useReminderScheduler({
+      muted: remindersMuted,
+      onReminderFire: handleReminderFire,
+    });
 
   // Tap Pill -> Skeleton -> Handoff (under 320ms, Doherty Threshold)
   const triggerFilterHandoff = useCallback(
@@ -192,6 +258,23 @@ export function App() {
         onSearchChange={setSearchQuery}
         onOpenDesign={() => navigateDesign(true)}
         onNotify={pushNotice}
+        upcomingReminderCount={upcomingReminders.length}
+        remindersMuted={remindersMuted}
+        remindersOpen={remindersOpen}
+        onToggleReminders={() => setRemindersOpen((o) => !o)}
+        remindersAnchorRef={bellRef}
+      />
+
+      <RemindersPopover
+        open={remindersOpen}
+        onClose={() => setRemindersOpen(false)}
+        anchorRef={bellRef}
+        upcoming={upcomingReminders}
+        muted={remindersMuted}
+        onToggleMute={() => setRemindersMuted((m) => !m)}
+        permission={permission}
+        onRequestPermission={requestPermission}
+        onNotify={pushNotice}
       />
 
       <motion.main
@@ -221,6 +304,22 @@ export function App() {
             <StatsStrip stats={stats} />
           </div>
         </div>
+
+        {/* Calm Overdue Reschedule Banner */}
+        <OverdueBanner
+          overdueCount={stats.overdue}
+          dismissed={overdueDismissed}
+          onReschedule={() => {
+            const moved = rescheduleOverdueToToday();
+            setNow(new Date());
+            if (moved > 0) {
+              pushNotice(
+                `Moved ${moved} overdue ${moved === 1 ? 'task' : 'tasks'} to today`,
+              );
+            }
+          }}
+          onDismiss={() => setOverdueDismissed(true)}
+        />
 
         {/* Quick Add Bar (top-centre on desktop, fixed thumb-reach on mobile) */}
         <div className="sm:max-w-2xl sm:mx-auto">
@@ -299,10 +398,7 @@ export function App() {
         </LayoutGroup>
       </motion.main>
 
-      <ToastViewport
-        toasts={toasts}
-        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
-      />
+      <ToastViewport toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }
